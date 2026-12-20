@@ -40,12 +40,18 @@ def run(p,out,asof):
             print('development',window[0],recipe.name,metrics(val.label,pred),flush=True)
     dev=pd.DataFrame(scores); dev.to_csv(out/'development.csv',index=False); ranking=dev.groupby('recipe').brier.mean(); chosen=next(r for r in RECIPES if ranking[r.name]<=ranking.min()*1.01)
     train,cal=split(p,CAL); cal_model=CutModel(chosen).fit(train); cal_raw=cal_model.predict(cal); calibration=calibrate(cal_raw,cal.label.astype(int))
+    # Exploratory ranking challenger selected on development AP after the original release gate failed.
+    challenger_name=dev[~dev.recipe.isin(['global-rate','developer-prior'])].groupby('recipe').ap.mean().idxmax()
+    challenger=next(r for r in RECIPES if r.name==challenger_name)
+    challenger_cal_raw=CutModel(challenger).fit(train).predict(cal)
+    challenger_cal=calibrate(challenger_cal_raw,cal.label.astype(int))
     train,test=split(p,TEST); models={r.name:CutModel(r).fit(train) for r in [RECIPES[0],RECIPES[1],chosen]}; result=test[['unit_key','developer_key','week_end','district','label','followup_state','strict_observable','price_per_m2','area_m2','explicit_apartment','area_derived']].copy()
     for name in ['global-rate','developer-prior']:
         result[name]=models[name].predict(test)
     result['selected_raw']=models[chosen.name].predict(test); result['selected_calibrated']=calibrated(calibration,result.selected_raw.to_numpy())
+    research_model=CutModel(challenger).fit(train); result['challenger_raw']=research_model.predict(test); result['challenger_calibrated']=calibrated(challenger_cal,result.challenger_raw.to_numpy())
     result['unseen_unit']=~test.unit_key.isin(models[chosen.name].known_units); result['unseen_developer']=~test.developer_key.isin(models[chosen.name].known_developers)
-    names=['global-rate','developer-prior','selected_raw','selected_calibrated']; overall=[]; subgroup=[]; reliability=[]
+    names=['global-rate','developer-prior','selected_raw','selected_calibrated','challenger_raw','challenger_calibrated']; overall=[]; subgroup=[]; reliability=[]
     for name in names:
         overall.append({'model':name,**metrics(result.label,result[name])})
         for dim in ['week_end','followup_state','strict_observable','district','unseen_unit','unseen_developer']:
@@ -59,14 +65,16 @@ def run(p,out,asof):
     status='validated' if all(gates.values()) else 'research_only'
     result.to_parquet(out/'holdout_predictions.parquet',index=False); pd.DataFrame(fold_rows).to_csv(out/'folds.csv',index=False)
     # Deployment fit uses all matured labels; update calibration only with out-of-time raw predictions.
-    prod=CutModel(chosen).fit(ready); deploy_cal=calibrate(np.r_[cal_raw,result.selected_raw],np.r_[cal.label,result.label].astype(int)); bundle={'model':prod,'calibration':deploy_cal,'recipe':chosen.name,'status':status,'as_of':asof,'label_cutoff':str(ready.week_end.max().date())}
+    prod=CutModel(chosen).fit(ready); deploy_cal=calibrate(np.r_[cal_raw,result.selected_raw],np.r_[cal.label,result.label].astype(int)); bundle={'model':prod,'calibration':deploy_cal,'recipe':chosen.name,'status':status,'as_of':asof,'label_cutoff':str(ready.week_end.max().date()),'challenger':CutModel(challenger).fit(ready),'challenger_calibration':calibrate(np.r_[challenger_cal_raw,result.challenger_raw],np.r_[cal.label,result.label].astype(int)),'developer_prior':CutModel(RECIPES[1]).fit(ready)}
     joblib.dump(bundle,out/'repricing_model.joblib',compress=3); loaded=joblib.load(out/'repricing_model.joblib'); now=p[p.week_end.eq(p.week_end.max())].copy(); predictions=calibrated(loaded['calibration'],loaded['model'].predict(now)); np.testing.assert_allclose(predictions,calibrated(deploy_cal,prod.predict(now)))
     scored=now[['unit_key','week_end','district','price_per_m2','area_m2','source_age_days','explicit_apartment','area_derived','observations_to_date']].copy(); scored['research_probability']=predictions; scored['publication_status']=status; scored['published_probability']=predictions if status=='validated' else np.nan
-    scored.to_parquet(out/'latest_repricing_scores.parquet',index=False); scored.sort_values('research_probability',ascending=False).head(30).to_csv(out/'example_scores.csv',index=False)
-    summary={'selected_recipe':chosen.name,'status':status,'gates':gates,'paired_bootstrap':boot,'benchmark':baseline.model,'brier_skill':float(1-selected.brier/baseline.brier),'train_mature_n':len(ready),'train_events':int(ready.label.sum()),'latest_scored':len(scored),'calibration_n':len(cal),'calibration_events':int(cal.label.sum()),'test_n':len(test),'test_events':int(test.label.sum()),'source_revision':'399ae1ed70a42d4d851a9fcbce94971aee2c3bfe','code_revision':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'cutoff':asof,'model_sha256':hashlib.file_digest((out/'repricing_model.joblib').open('rb'),'sha256').hexdigest()}
+    scored['challenger_research_probability']=calibrated(loaded['challenger_calibration'],loaded['challenger'].predict(now)); scored['developer_prior_research_probability']=loaded['developer_prior'].predict(now)
+    scored.to_parquet(out/'latest_repricing_scores.parquet',index=False); scored.sort_values('challenger_research_probability',ascending=False).head(30).to_csv(out/'example_scores.csv',index=False)
+    summary={'selected_recipe':chosen.name,'exploratory_ranking_challenger':challenger.name,'challenger_status':'research_only_reused_holdout','status':status,'gates':gates,'paired_bootstrap':boot,'benchmark':baseline.model,'brier_skill':float(1-selected.brier/baseline.brier),'train_mature_n':len(ready),'train_events':int(ready.label.sum()),'latest_scored':len(scored),'calibration_n':len(cal),'calibration_events':int(cal.label.sum()),'test_n':len(test),'test_events':int(test.label.sum()),'source_revision':'399ae1ed70a42d4d851a9fcbce94971aee2c3bfe','code_revision':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'cutoff':asof,'model_sha256':hashlib.file_digest((out/'repricing_model.joblib').open('rb'),'sha256').hexdigest()}
     (out/'summary.json').write_text(json.dumps(summary,indent=2)); print(json.dumps(summary,indent=2),flush=True)
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(); parser.add_argument('--data',type=Path,required=True); parser.add_argument('--index',type=Path,required=True); parser.add_argument('--out',type=Path,required=True); parser.add_argument('--as-of',required=True); a=parser.parse_args(); a.out.mkdir(parents=True,exist_ok=True)
     raw=pd.read_parquet(a.data/'weekly_offers.parquet'); raw=raw[pd.to_datetime(raw.week_end).le(pd.Timestamp(a.as_of))]; index=pd.read_csv(a.index); panel=label_panel(prepare_panel(raw,index),a.as_of); run(panel,a.out,a.as_of)
+
