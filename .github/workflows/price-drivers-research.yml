@@ -1,0 +1,71 @@
+name: Weekly intelligence price-driver research
+on:
+  push:
+    branches: [weekly-intelligence]
+    paths:
+      - 'ANALYTICS/price_drivers.py'
+      - 'ANALYTICS/price_driver_models.py'
+      - 'ANALYTICS/requirements-research.txt'
+      - 'NOTEBOOKS/02_Warsaw_Price_Drivers.ipynb'
+      - '.github/workflows/price-drivers-research.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: weekly-intelligence-price-drivers
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      WEEKLY_DUCKDB_MEMORY: 6GB
+      WEEKLY_MODEL_DATA: ${{ github.workspace }}/generated-data
+      PRICE_DRIVERS_RESULTS: ${{ github.workspace }}/generated-research/price_drivers
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install research environment
+        run: pip install -r ANALYTICS/requirements.txt -r ANALYTICS/requirements-research.txt 'nbformat>=5,<6' 'nbclient>=0.10,<1' 'ipykernel>=6,<7'
+      - name: Retrieve validated data foundation
+        id: foundation
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: weekly-data-foundation-2026-12-20
+          path: generated-data
+          run-id: 50638991822
+          github-token: ${{ github.token }}
+      - uses: actions/checkout@v4
+        if: steps.foundation.outcome != 'success'
+        with:
+          ref: 399ae1ed70a42d4d851a9fcbce94971aee2c3bfe
+          path: market-data
+      - name: Rebuild pinned data foundation if artifact expired
+        if: steps.foundation.outcome != 'success'
+        run: python -m ANALYTICS.prepare_data --data market-data --out generated-data --as-of 2026-12-20
+      - name: Run price-driver analyses and experimental comparisons
+        id: research
+        run: python -m ANALYTICS.price_drivers --data generated-data --out generated-research/price_drivers
+      - name: Execute price-driver evidence notebook
+        run: python -m ANALYTICS.execute_notebook NOTEBOOKS/02_Warsaw_Price_Drivers.ipynb
+      - name: Preserve research evidence
+        run: |
+          mkdir -p docs/evidence/price_drivers
+          cp generated-research/price_drivers/*.csv generated-research/price_drivers/summary.json docs/evidence/price_drivers/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/evidence/price_drivers NOTEBOOKS/02_Warsaw_Price_Drivers.ipynb
+          if ! git diff --cached --quiet; then
+            git commit -m "Record executed price-driver research $GITHUB_RUN_ID"
+            git push origin HEAD:weekly-intelligence
+          fi
+      - name: Upload experiment evidence
+        if: always() && steps.research.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: price-driver-research-2026-12-20
+          path: generated-research/price_drivers/
+          retention-days: 7
