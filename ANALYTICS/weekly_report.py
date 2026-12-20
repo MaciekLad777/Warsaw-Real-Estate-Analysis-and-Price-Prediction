@@ -94,7 +94,17 @@ def research_monitor(panel,weekly,week,report_history,monitor):
     if past.exists():
         previous=pd.read_parquet(past); labels=label_panel(panel,week); maturity=labels[labels.week_end.eq(week-pd.Timedelta(days=28))][['unit_key','label']]; joined=previous.merge(maturity,on='unit_key',how='inner',validate='one_to_one').dropna(subset=['label'])
         if len(joined): result={'origin':str((week-pd.Timedelta(days=28)).date()),'scored_n':len(previous),'matured_matches':len(joined),'metrics':{name:safe(probability_metrics(joined.label,joined[name])) for name in ['selected','challenger','developer_prior']}}
-    write_json(monitor/'matured_repricing.json',safe(result)); return len(research),result
+    write_json(monitor/'matured_repricing.json',safe(result))
+    matured_outlook=[]
+    for h in [4,8]:
+        past_date=week-pd.Timedelta(weeks=h); past_file=report_history/str(past_date.date())/'outlook.json'
+        if not past_file.exists(): continue
+        stored=next((x for x in json.loads(past_file.read_text()) if x['horizon']==h),None)
+        origin=w[w.week_end.eq(past_date)]
+        if stored is None or not len(origin) or not pd.notna(origin.iloc[0].published_index) or not pd.notna(w.published_index.iloc[-1]) or origin.iloc[0].segment!=w.segment.iloc[-1]: continue
+        actual=100*(w.published_index.iloc[-1]/origin.iloc[0].published_index-1); prediction=stored['research_prediction_pct']
+        matured_outlook.append({'origin':str(past_date.date()),'target':str(week.date()),'horizon':h,'recipe':stored['recipe'],'actual_current_vintage_pct':actual,'original_origin_index':stored['origin_index'],'recalculated_origin_index':origin.iloc[0].published_index,'research_prediction_pct':prediction,'absolute_error_pp':abs(prediction-actual) if prediction is not None else None,'flat_absolute_error_pp':abs(actual)})
+    write_json(monitor/'matured_outlook.json',safe(matured_outlook)); return len(research),result
 
 
 def public_candidates(result):
@@ -170,5 +180,6 @@ def build(data,archive,work,source_dir,asof):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--data',type=Path,required=True);p.add_argument('--archive',type=Path,required=True);p.add_argument('--work',type=Path,required=True);p.add_argument('--source-dir',type=Path,required=True);p.add_argument('--as-of',required=True);a=p.parse_args();build(a.data,a.archive,a.work,a.source_dir,a.as_of)
+
 
 
