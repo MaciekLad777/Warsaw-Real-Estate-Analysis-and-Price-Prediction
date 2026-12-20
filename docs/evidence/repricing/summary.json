@@ -1,5 +1,7 @@
 {
   "selected_recipe": "global-rate",
+  "exploratory_ranking_challenger": "cat-depth6",
+  "challenger_status": "research_only_reused_holdout",
   "status": "research_only",
   "gates": {
     "brier_improvement": false,
@@ -9,9 +11,9 @@
     "cluster_interval": false
   },
   "paired_bootstrap": {
-    "difference": 0.0007034951392992109,
-    "ci_low": -0.0001411629634461947,
-    "ci_high": 0.0015920391866458448,
+    "difference": 0.0007034951392992123,
+    "ci_low": -0.00014116296344619345,
+    "ci_high": 0.001592039186645846,
     "clusters": 245
   },
   "benchmark": "developer-prior",
@@ -24,7 +26,7 @@
   "test_n": 70238,
   "test_events": 2057,
   "source_revision": "399ae1ed70a42d4d851a9fcbce94971aee2c3bfe",
-  "code_revision": "661fb408607d1343c5c95ad29226429d70b8741b",
+  "code_revision": "260b1c147afbb7a1ac58ccb806d103b7bcdae8a5",
   "cutoff": "2026-12-20",
-  "model_sha256": "a9d528f4d2f6d76cc043b1e492219fe1281867cbe1e560fd99695eebe0fdd893"
+  "model_sha256": "baba6fd4137456c479983724baaf9b0fe34c61b53f5eefaf686eadd38aa2dbbd"
 }
