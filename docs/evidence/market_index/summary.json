@@ -1,0 +1,32 @@
+{
+  "as_of": "2026-12-20",
+  "source_revision": "399ae1ed70a42d4d851a9fcbce94971aee2c3bfe",
+  "code_revision": "7e7f44624aad885342ac6c3b7cb4e556fba50389",
+  "offer_base": "2025-09-14",
+  "weekly_links": 66,
+  "weekly_status_counts": {
+    "ok": 65,
+    "base": 1,
+    "caution_low_overlap": 1
+  },
+  "transaction_mature_through": "2026-05-31",
+  "transaction_months": {
+    "primary": 41,
+    "secondary": 41
+  },
+  "offer_stress_mean_abs_error_pp": {
+    "hedonic": 0.9436079824392949,
+    "matched": 3.441691376337985e-14,
+    "raw": 15.315530157401,
+    "stratified": 4.502704180001042
+  },
+  "transaction_stress_mean_abs_error_pp": {
+    "hedonic": 0.17384670270256683,
+    "raw": 7.485395036956387,
+    "stratified": 0.16169262018673622
+  },
+  "input_sha256": {
+    "weekly_offers.parquet": "3e2b6a56a450e6d8c6c298db5419284e868c530b8ce0296fc8d66973839b265f",
+    "transactions.parquet": "ee86a8eda9fd1d72ab2be307f750b71a89266621a1999573e5163c4d7dd3c2f4"
+  }
+}
