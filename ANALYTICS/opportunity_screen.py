@@ -19,6 +19,10 @@ def history(offers,week):
 
 def peer_reference(frame,price='observed_asking_price_per_m2'):
     x=frame.copy(); x['size_band']=pd.cut(x.area_m2,[0,40,60,80,120,np.inf]); valid=x[price].between(5000,100000)&x.area_m2.between(15,250)
+    for flag in ['latest_price_conflict','price_consistency_conflict']:
+        if flag in x: valid &= ~x[flag]
+    if 'source_age_days' in x: valid &= x.source_age_days.le(14)
+    if 'developer_key' in x: valid &= x.developer_key.notna()
     sample=x[valid]; strata=sample.groupby(['district','size_band'],observed=True)[price].agg(['median','size']); strata=strata[strata['size']>=10]['median']
     key=pd.MultiIndex.from_frame(x[['district','size_band']]); ref=pd.Series(strata.reindex(key).to_numpy(),index=x.index)
     districts=sample.groupby('district')[price].agg(['median','size']); district= districts[districts['size']>=10]['median']
@@ -49,6 +53,9 @@ def screen(frame):
     reason=np.repeat('',len(x)).astype(object)
     for label,flag in flags.items(): reason=np.where(flag,reason+label+'; ',reason)
     x['review_flags']=pd.Series(reason,index=x.index).str.rstrip('; ')
+    # Distinct unit IDs may share an identical floorplan/price profile; retain all, diversify the visit list.
+    profile=x[['developer_key','district','street','longitude','latitude']].astype(str).agg('|'.join,axis=1)+'|'+x.area_m2.round(2).astype(str)+'|'+ask.round(2).astype(str)
+    x['comparison_profile']=profile; x['similar_offer_count']=profile.map(profile.value_counts())
     x['rank']=pd.Series(pd.NA,index=x.index,dtype='Int64')
     order=ranked(x[x.eligible_priority]); x.loc[order.index,'rank']=np.arange(1,len(order)+1)
     return x
@@ -58,18 +65,19 @@ def ranked(x,method='conservative_gap'):
     return x.sort_values([method,'change_4w_pct','unit_key'],ascending=[False,True,True],na_position='last',kind='stable')
 
 
-def shortlist(x,limit=20,district=None,max_price=None,min_area=None,max_area=None,diversify=True,watchlist=False):
+def shortlist(x,limit=20,district=None,max_price=None,min_area=None,max_area=None,diversify=True,watchlist=False,peer_comparison=False):
     tiers=['watchlist'] if watchlist else ['strong_reference_gap','priority_inspection']
-    mask=x.eligible_priority&x.tier.isin(tiers)
+    mask=x.eligible_priority & (x.peer_gap.ge(.10) if peer_comparison else x.tier.isin(tiers))
     if district: mask &= x.district.eq(district)
     if max_price is not None: mask &= x.total_price_reference.le(max_price)
     if min_area is not None: mask &= x.area_m2.ge(min_area)
     if max_area is not None: mask &= x.area_m2.le(max_area)
-    ordered=ranked(x[mask]); selected=[]; projects={}; developers={}
+    ordered=ranked(x[mask],'peer_gap' if peer_comparison else 'conservative_gap'); selected=[]; projects={}; developers={}; profiles=set()
     for i,row in ordered.iterrows():
         developer=row.developer_key; project=(developer,str(row.project) if pd.notna(row.project) and str(row.project).strip() else str(row.street))
-        if diversify and (projects.get(project,0)>=2 or developers.get(developer,0)>=4): continue
-        selected.append(i); projects[project]=projects.get(project,0)+1; developers[developer]=developers.get(developer,0)+1
+        if diversify and (projects.get(project,0)>=2 or developers.get(developer,0)>=4 or row.comparison_profile in profiles): continue
+        selected.append(i); profiles.add(row.comparison_profile); projects[project]=projects.get(project,0)+1; developers[developer]=developers.get(developer,0)+1
         if len(selected)>=limit: break
     return ordered.loc[selected].copy()
+
 

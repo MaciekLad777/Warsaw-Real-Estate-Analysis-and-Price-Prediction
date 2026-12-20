@@ -17,3 +17,8 @@ The product helps a Warsaw apartment buyer shortlist new-build apartments for in
 
 The first execution found zero candidates clearing the 80% lower reference among 12,957 eligible latest units, with 73 below the point estimate. Preserve that threshold and report the separately labelled, diversified watchlist and budget-filtered watchlist to support buyer comparison without overstating the evidence. Earlier strict historical cohorts lacked the intersection of explicit apartment type and usable geo. Expand the real stability diagnostic to four additional November–December pairs; do not treat incomplete 28-day follow-up as observed no-cut. These later real pairs are descriptive and were added after seeing sparse historical coverage.
 
+
+## Supplementary comparison after validation
+
+Synthetic top-decile precision favored the peer asking-price gap, while geographic transaction-relative ranking had stronger top-1% precision and real rank stability. Preserve the predeclared primary conservative decision, and expose a separate peer benchmark comparison list for source-eligible units at least 10% below their current district/size median. This is a market-relative asking-price comparison, not validation of transaction value. Identical location/area/price profiles with distinct unit keys remain in full output, flagged by profile count; the diversified visit list takes one representative per exact profile to reduce redundant visits. This is a grouping decision, not an assertion that the units are duplicates. 
+
