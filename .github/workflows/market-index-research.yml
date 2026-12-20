@@ -1,0 +1,68 @@
+name: Weekly market index research
+on:
+  push:
+    branches: [weekly-intelligence]
+    paths:
+      - 'ANALYTICS/market_index.py'
+      - 'NOTEBOOKS/04_Market_Index.ipynb'
+      - '.github/workflows/market-index-research.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: weekly-market-index-research
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      WEEKLY_DUCKDB_MEMORY: 6GB
+      MARKET_INDEX_RESULTS: ${{ github.workspace }}/generated-research/market_index
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install research environment
+        run: pip install -r ANALYTICS/requirements.txt -r ANALYTICS/requirements-research.txt 'nbformat>=5,<6' 'nbclient>=0.10,<1' 'ipykernel>=6,<7'
+      - name: Retrieve validated data foundation
+        id: foundation
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: weekly-data-foundation-2026-12-20
+          path: generated-data
+          run-id: 50638991822
+          github-token: ${{ github.token }}
+      - uses: actions/checkout@v4
+        if: steps.foundation.outcome != 'success'
+        with:
+          ref: 399ae1ed70a42d4d851a9fcbce94971aee2c3bfe
+          path: market-data
+      - name: Rebuild pinned data foundation if artifact expired
+        if: steps.foundation.outcome != 'success'
+        run: python -m ANALYTICS.prepare_data --data market-data --out generated-data --as-of 2026-12-20
+      - name: Compute and validate index candidates
+        id: research
+        run: python -m ANALYTICS.market_index --data generated-data --out generated-research/market_index --as-of 2026-12-20
+      - name: Execute evidence notebook
+        run: python -m ANALYTICS.execute_notebook NOTEBOOKS/04_Market_Index.ipynb
+      - name: Preserve reproducible index evidence
+        run: |
+          mkdir -p docs/evidence/market_index
+          cp generated-research/market_index/*.csv generated-research/market_index/*.json docs/evidence/market_index/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/evidence/market_index NOTEBOOKS/04_Market_Index.ipynb
+          if ! git diff --cached --quiet; then
+            git commit -m "Record weekly market index research $GITHUB_RUN_ID"
+            git push origin HEAD:weekly-intelligence
+          fi
+      - name: Upload experiment evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: market-index-research-2026-12-20
+          path: generated-research/market_index/
+          retention-days: 7
