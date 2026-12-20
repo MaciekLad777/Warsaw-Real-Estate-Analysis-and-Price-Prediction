@@ -1,0 +1,9 @@
+experiment,alpha,validation_mae_pln_m2
+Legacy Lasso core,0.0005,2449.99753398002
+Legacy Lasso core,0.001,2464.084078924153
+Legacy Lasso core,0.003,2509.543012660666
+Legacy Lasso core,0.01,2578.7186005380418
+Legacy Lasso rich,0.0005,2041.9291866886467
+Legacy Lasso rich,0.001,2050.345758381145
+Legacy Lasso rich,0.003,2103.090226735149
+Legacy Lasso rich,0.01,2310.5410306583003

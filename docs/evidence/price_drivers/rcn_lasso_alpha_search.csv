@@ -1,0 +1,13 @@
+experiment,alpha,validation_mae_pln_m2
+Lasso district-time,0.0005,2828.3630227258072
+Lasso district-time,0.001,2842.5651828992054
+Lasso district-time,0.003,2931.3659526621877
+Lasso district-time,0.01,3264.8570425257967
+Lasso + distances,0.0005,2763.117640180474
+Lasso + distances,0.001,2774.582536540451
+Lasso + distances,0.003,2819.5119603537073
+Lasso + distances,0.01,2998.6130483641305
+Lasso + distance PCA,0.0005,2775.3898529797525
+Lasso + distance PCA,0.001,2787.4488506283715
+Lasso + distance PCA,0.003,2838.1660304395746
+Lasso + distance PCA,0.01,3029.9892936738793

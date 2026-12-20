@@ -1,0 +1,100 @@
+{
+  "data_revision": "399ae1ed70a42d4d851a9fcbce94971aee2c3bfe",
+  "foundation_code_revision": "07809026b7fd871b367bee0b30fdce6f42f47268",
+  "analysis_code_revision": "5cb8b611aa2313365e0d51ed511de4548387b774",
+  "input_hashes": {
+    "transactions.parquet": "ee86a8eda9fd1d72ab2be307f750b71a89266621a1999573e5163c4d7dd3c2f4",
+    "weekly_offers.parquet": "3e2b6a56a450e6d8c6c298db5419284e868c530b8ce0296fc8d66973839b265f",
+    "weekly_coverage.parquet": "c7eafc91538acceb8d3bde9c24d696ce4ee7440a5d776675c6af61aa0f90ad21",
+    "valuation_training.parquet": "98c5f58c2f4fab5b3f36f15fe6797b06de007cea7ac0f10b42cf2d0acaee186e",
+    "valuation_scoring.parquet": "a91ce9f48f5f85d3e22b5ffdf47faa232748d1d8278c76c0b0577ba88dd5d842"
+  },
+  "as_of": "2026-12-20",
+  "analysis_period": {
+    "rcn_from": "2023-01-01",
+    "rcn_to": "2025-12-31",
+    "strict_geo_records": 78442,
+    "market_counts": {
+      "secondary": 42464,
+      "primary": 35978
+    },
+    "districts": 18
+  },
+  "hedonic_model": {
+    "observations": 78442,
+    "building_clusters": 14617,
+    "r_squared": 0.4853196995798007,
+    "formula": "log_price ~ log_area + C(market, Treatment(reference=\"secondary\")) + C(district) + C(period) + log_centre_km + log_metro_km + log_train_km + log_tram_km + log_bus_km + log_mall_km",
+    "covariance": "building-cluster robust standard errors",
+    "rich_observations": 76271,
+    "rich_r_squared": 0.5233417987808096
+  },
+  "rcn_experiments": {
+    "train_2023": 22997,
+    "validation_2024": 24209,
+    "test_2025": 31236,
+    "test_unseen_building_records": 17523,
+    "best_validation": {
+      "experiment": "XGBoost + distances and coordinates",
+      "split": "validation",
+      "alpha": NaN,
+      "n": 24209,
+      "mae_pln_m2": 2626.320893189659,
+      "rmse_pln_m2": 3912.9367834144423,
+      "median_ape_pct": 12.890995357762447,
+      "signed_bias_pln_m2": -1775.718502663043,
+      "r2": 0.4332152301880693
+    },
+    "best_test_descriptive": {
+      "experiment": "XGBoost + distances and coordinates",
+      "split": "test",
+      "alpha": NaN,
+      "n": 31236,
+      "mae_pln_m2": 2497.076736467853,
+      "rmse_pln_m2": 3604.5288581723476,
+      "median_ape_pct": 12.059074035671355,
+      "signed_bias_pln_m2": -1184.3656122669838,
+      "r2": 0.4446597033989408
+    },
+    "shap_model": "XGBoost + distances and coordinates",
+    "shap_sample": 2500,
+    "shap_max_additivity_error": 1.811981201171875e-05,
+    "pca": {
+      "components_for_90_pct": 5,
+      "largest_vif": 2.496020265850444,
+      "strongest_price_correlations": [
+        "centre_distance_km",
+        "metro_distance_km",
+        "tram_distance_km",
+        "floor"
+      ]
+    }
+  },
+  "legacy": {
+    "source": "original 2023–24 listing extracts; separate asking-price research",
+    "raw_warsaw_observations": 54315,
+    "eligible_raw_observations": 54315,
+    "repeat_observations_removed": 23696,
+    "first_identified_with_district": 30595,
+    "legacy_preprocessed_observations": 47256,
+    "legacy_preprocessed_median_price_m2": 16962.223180238252,
+    "transport_reference_holdout_mae_km": 0.0025159854722544,
+    "train_distinct_listings": 18035,
+    "validation_distinct_listings": 5881,
+    "test_distinct_listings": 6679,
+    "shap_sample": 2500,
+    "shap_max_additivity_error": 1.621246337890625e-05
+  },
+  "latest_developer_candidates": 15233,
+  "model_use": "Exploratory historical price-driver experiments; no fitted production valuation model published.",
+  "runtime_versions": {
+    "pandas": "2.3.3",
+    "numpy": "2.4.6",
+    "duckdb": "1.5.6",
+    "scikit-learn": "1.9.1",
+    "xgboost": "3.2.0",
+    "statsmodels": "0.15.0",
+    "shapely": "2.2.0",
+    "scipy": "1.17.1"
+  }
+}
