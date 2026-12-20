@@ -44,4 +44,14 @@ jobs:
           try:
               r=requests.head(direct,timeout=(15,35),allow_redirects=True);print('DIRECT',r.status_code,r.headers.get('Content-Length'),flush=True)
           except Exception as e: print('DIRECT error',repr(e),flush=True)
+          national='https://mapy.geoportal.gov.pl/wss/service/rcn'
+          region='<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:PropertyIsEqualTo><fes:ValueReference>TERYT</fes:ValueReference><fes:Literal>1465</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>'
+          for i in range(3):
+              try:
+                  r=requests.get(national,params={'SERVICE':'WFS','REQUEST':'GetFeature','VERSION':'2.0.0','TYPENAMES':'ms:lokale','COUNT':'1','FILTER':region,'SORTBY':'TRAN_WERSJA_ID D'},timeout=(15,35))
+                  print('NATIONAL',r.status_code,len(r.content),flush=True)
+                  if len(r.content)>1000:
+                      import xml.etree.ElementTree as ET
+                      tree=ET.fromstring(r.content); print('NATIONAL version',tree.findtext('.//{*}TRAN_WERSJA_ID/{*}timePosition'),flush=True); break
+              except Exception as e: print('NATIONAL error',repr(e),flush=True)
           PY
