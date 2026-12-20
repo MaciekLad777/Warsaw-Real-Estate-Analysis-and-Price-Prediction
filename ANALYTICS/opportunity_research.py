@@ -11,7 +11,7 @@ from .valuation_research import score,cutoff,calibrate,predict_window,CAL,TEST,s
 from .opportunity_screen import history,screen,shortlist,ranked,score_components,METHODS
 
 REC={mode:next(r for r in RECIPES if r.name==name) for mode,name in [('geo','xgb-trend-deep'),('district','lasso')]}
-HIST=['2026-03-15','2026-06-14','2026-09-13','2026-11-15']
+HIST=['2026-03-15','2026-06-14','2026-09-13','2026-11-15','2026-11-22','2026-11-29','2026-12-06','2026-12-13']
 META=['unit_key','developer_key','project','investment','street','building','unit_id','url','snapshot_date','identity_quality','usable_coordinates','location_conflict','reported_status_present','history_weeks','change_1w_pct','change_4w_pct']
 
 
@@ -72,6 +72,7 @@ def reality(offers,features,data,calibration,out):
                 top_a=ranked(a,method).head(k); top_b=ranked(b,method).head(k); continuing=common[['unit_key',method+'_0',method+'_1']]
                 ca=continuing.nlargest(k,method+'_0').unit_key; cb=continuing.nlargest(k,method+'_1').unit_key
                 rows.append({'origin':origin,'method':method,'k':k,'eligible_origin':len(a),'eligible_next':len(b),'common':len(common),'top_jaccard':jaccard(top_a.unit_key,top_b.unit_key),'common_jaccard':jaccard(ca,cb),'top_still_eligible_share':top_a.unit_key.isin(b.unit_key).mean(),'spearman_continuing':spearmanr(common[method+'_0'],common[method+'_1']).statistic})
+            if week+pd.Timedelta(days=28)>pd.to_datetime(offers.week_end).max(): continue
             selected=ranked(a,method).head(100); future=offers[pd.to_datetime(offers.week_end).between(week+pd.Timedelta(days=7),week+pd.Timedelta(days=28))]; available=future[future.unit_key.isin(selected.unit_key)].merge(selected[['unit_key','developer_key','area_m2','observed_asking_price_per_m2']],on='unit_key',suffixes=('_future','_origin')); valid=available.developer_key_future.eq(available.developer_key_origin)&(available.area_m2_future/available.area_m2_origin-1).abs().le(.02); available=available[valid]; ratio=available.price_per_m2/available.observed_asking_price_per_m2
             cut_ids=set(available.loc[ratio.le(.99),'unit_key']); seen=set(available.unit_key)
             follow.append({'origin':origin,'method':method,'n':len(selected),'observed_within_4w':len(seen),'observed_cut_n':len(cut_ids),'absent_n':len(selected)-len(seen),'observed_cut_share':len(cut_ids)/len(selected) if len(selected) else np.nan})
@@ -95,7 +96,10 @@ def sensitivity(latest,out):
     assert latest.loc[latest.eligible_priority,'lower_90'].le(latest.loc[latest.eligible_priority,'lower_80']).all()
     probe=base.head(20); changed=probe.copy(); changed['observed_asking_price_per_m2']*=1.1; assert (score_components(changed).conservative_gap<=probe.conservative_gap).all()
     filtered=shortlist(latest,max_price=800000,min_area=40,max_area=80); assert filtered.total_price_reference.le(800000).all() and filtered.area_m2.between(40,80).all()
-    filtered.to_csv(out/'budget_example.csv',index=False); return base_list
+    filtered.to_csv(out/'budget_example.csv',index=False)
+    budget_watch=shortlist(latest,max_price=800000,min_area=40,max_area=80,watchlist=True)
+    assert budget_watch.total_price_reference.le(800000).all() and budget_watch.area_m2.between(40,80).all()
+    budget_watch.to_csv(out/'budget_watchlist.csv',index=False); return base_list
 
 
 def main(data,model,out,asof):
@@ -103,11 +107,15 @@ def main(data,model,out,asof):
     calibration={mode:calibrate(pd.concat([predict_window(t,w,recipe,mode) for w in CAL])) for mode,recipe in REC.items()}
     synthetic(t,calibration,out); reality(offers,features,t,calibration,out)
     bundle=joblib.load(model); latest=screen_week(bundle,offers,features,pd.Timestamp(asof)); final=sensitivity(latest,out); latest.to_parquet(out/'all_opportunities.parquet',index=False); final.to_csv(out/'latest_shortlist.csv',index=False)
-    # Exact Stage 3 contribution decomposition for every shortlisted geographic estimate.
-    if len(final):
-        ex=bundle['models']['geo'].explain(final); ex['unit_key']=final.unit_key.to_numpy(); ex.to_csv(out/'shortlist_explanations.csv',index=False)
-    coverage=latest.groupby('tier').size().to_dict(); summary={'as_of':asof,'source_revision':'399ae1ed70a42d4d851a9fcbce94971aee2c3bfe','code_revision':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'valuation_model_sha256':hashlib.file_digest(model.open('rb'),'sha256').hexdigest(),'observed_candidates':len(latest),'eligible_priority':int(latest.eligible_priority.sum()),'tier_counts':coverage,'shortlist_count':len(final),'shortlist_developers':final.developer_key.nunique(),'shortlist_districts':final.district.nunique(),'synthetic_research_only':True,'availability_unverified':True}
+    # Keep a separate watchlist when the conservative threshold supplies few or no candidates.
+    watch=shortlist(latest,watchlist=True); watch.to_csv(out/'latest_watchlist.csv',index=False)
+    explained=pd.concat([final,watch]); ex=pd.DataFrame(columns=['unit_key'])
+    if len(explained):
+        ex=bundle['models']['geo'].explain(explained); ex['unit_key']=explained.unit_key.to_numpy()
+    ex.to_csv(out/'shortlist_explanations.csv',index=False)
+    coverage=latest.groupby('tier').size().to_dict(); summary={'as_of':asof,'source_revision':'399ae1ed70a42d4d851a9fcbce94971aee2c3bfe','code_revision':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'valuation_model_sha256':hashlib.file_digest(model.open('rb'),'sha256').hexdigest(),'observed_candidates':len(latest),'eligible_priority':int(latest.eligible_priority.sum()),'tier_counts':coverage,'shortlist_count':len(final),'watchlist_count':len(watch),'watchlist_developers':watch.developer_key.nunique(),'watchlist_districts':watch.district.nunique(),'shortlist_developers':final.developer_key.nunique(),'shortlist_districts':final.district.nunique(),'synthetic_research_only':True,'availability_unverified':True}
     (out/'summary.json').write_text(json.dumps(summary,indent=2)); print(json.dumps(summary,indent=2),flush=True)
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(); p.add_argument('--data',type=Path,required=True); p.add_argument('--model',type=Path,required=True); p.add_argument('--out',type=Path,required=True); p.add_argument('--as-of',required=True); a=p.parse_args(); main(a.data,a.model,a.out,a.as_of)
+

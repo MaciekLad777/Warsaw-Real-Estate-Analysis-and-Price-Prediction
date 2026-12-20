@@ -58,8 +58,9 @@ def ranked(x,method='conservative_gap'):
     return x.sort_values([method,'change_4w_pct','unit_key'],ascending=[False,True,True],na_position='last',kind='stable')
 
 
-def shortlist(x,limit=20,district=None,max_price=None,min_area=None,max_area=None,diversify=True):
-    mask=x.eligible_priority&x.tier.isin(['strong_reference_gap','priority_inspection'])
+def shortlist(x,limit=20,district=None,max_price=None,min_area=None,max_area=None,diversify=True,watchlist=False):
+    tiers=['watchlist'] if watchlist else ['strong_reference_gap','priority_inspection']
+    mask=x.eligible_priority&x.tier.isin(tiers)
     if district: mask &= x.district.eq(district)
     if max_price is not None: mask &= x.total_price_reference.le(max_price)
     if min_area is not None: mask &= x.area_m2.ge(min_area)
@@ -71,3 +72,4 @@ def shortlist(x,limit=20,district=None,max_price=None,min_area=None,max_area=Non
         selected.append(i); projects[project]=projects.get(project,0)+1; developers[developer]=developers.get(developer,0)+1
         if len(selected)>=limit: break
     return ordered.loc[selected].copy()
+
