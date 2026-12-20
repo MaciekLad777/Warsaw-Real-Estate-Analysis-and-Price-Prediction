@@ -13,6 +13,8 @@ from pathlib import Path
 from urllib.parse import urljoin
 
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
@@ -55,10 +57,19 @@ def resource(item, dataset_id=None):
     return dict(dataset_id=str(dataset_id), resource_id=str(item['id']), date=a.get('data_date') or (a.get('created') or '')[:10], date_field='data_date' if a.get('data_date') else 'created', format=a.get('format'), title=a.get('title'), file_size=a.get('file_size'), url=a.get('file_url') or a.get('download_url') or a.get('link'), download_url=a.get('download_url'), link=a.get('link'))
 
 
-def refresh_catalog(catalog):
-    # Known sources are refreshed individually; new national price-list resources are
-    # inspected by actual investment city during normalization.
+def refresh_catalog(catalog, data):
+    # New national price-list resources are inspected by actual investment city.
+    # Expand all historical resources for newly confirmed Warsaw datasets.
     known = set(catalog.dataset_id)
+    expanded_path = data/'asking/expanded_datasets.json'
+    if expanded_path.exists():
+        expanded = set(json.loads(expanded_path.read_text(encoding='utf-8')))
+    else:
+        expanded = set(pd.read_parquet(data/'asking/resources/seed.parquet').dataset_id.astype(str))
+    confirmed = set()
+    for path in (data/'asking/resources').glob('*.parquet'):
+        record = pd.read_parquet(path, columns=['dataset_id', 'warsaw_rows'])
+        confirmed.update(record.loc[record.warsaw_rows.gt(0),'dataset_id'].astype(str))
     since = (date.today() - timedelta(days=4)).isoformat()
     found = []
     for page in pages(f'{API}/resources?created[gte]={since}&sort=id&per_page=100'):
@@ -68,6 +79,11 @@ def refresh_catalog(catalog):
             in_warsaw = any('warszaw' in str(region.get('name', '')).lower() for region in regions)
             if r and (r['dataset_id'] in known or ((in_warsaw or not regions) and re.search(r'cen[ay]|cennik|deweloper|mieszka|inwestyc|nieruchomo', str(r['title']), re.I))):
                 found.append(r)
+    for source in sorted(confirmed - expanded):
+        for page in pages(f'{API}/datasets/{source}/resources?per_page=100&sort=-data_date'):
+            found.extend(r for item in page['data'] if (r := resource(item,source)))
+        expanded.add(source)
+    expanded_path.write_text(json.dumps(sorted(expanded)),encoding='utf-8')
     if found:
         catalog = pd.concat([catalog, pd.DataFrame(found)], ignore_index=True).drop_duplicates('resource_id', keep='last')
     print(f'Catalog refresh: {len(found)} candidate resources', flush=True)
@@ -90,7 +106,7 @@ def fetch(r):
     return result, None
 
 
-def process_batch(data, catalog, count, run_id, daily):
+def process_batch(data, catalog, count, run_id):
     ledgers = sorted((data/'asking/resources').glob('*.parquet'))
     ledger = pd.concat([pd.read_parquet(f) for f in ledgers], ignore_index=True)
     ledger['resource_id'] = ledger.resource_id.astype(str)
@@ -102,8 +118,6 @@ def process_batch(data, catalog, count, run_id, daily):
     merged = catalog.merge(ledger[['resource_id','status','attempt']], on='resource_id', how='left')
     candidates = merged[(merged.status.isna() | ((merged.status.isin(['failed','error'])) & merged.attempt.lt(3))) & merged.url.notna()].copy()
     candidates['attempt'] = candidates.attempt.fillna(0).astype(int) + 1
-    if daily:
-        candidates = candidates[candidates.date.ge((date.today()-timedelta(days=7)).isoformat())]
     candidates = candidates.sort_values(['date','resource_id'], ascending=False)
     batch = candidates.head(count)
     print(f'Processing {len(batch)} of {len(candidates)} pending resources', flush=True)
@@ -134,16 +148,15 @@ def process_batch(data, catalog, count, run_id, daily):
             if i % 250 == 0:
                 print(f'{i}/{len(batch)} processed', flush=True)
     if records:
-        pd.DataFrame(records).to_parquet(data/f'asking/resources/{run_id}.parquet', index=False)
+        schema = pq.read_schema(data/'asking/resources/seed.parquet')
+        pq.write_table(pa.Table.from_pandas(pd.DataFrame(records), schema=schema, preserve_index=False), data/f'asking/resources/{run_id}.parquet')
     if values:
         # Enforce the seeded schema, including columns that happen to be all null.
-        seed = pd.read_parquet(data/'asking/content/seed.parquet')
-        result = pd.concat(values, ignore_index=True).reindex(columns=seed.columns)
-        for field in seed.select_dtypes(include='number').columns:
-            result[field] = pd.to_numeric(result[field], errors='coerce')
-        result.to_parquet(data/f'asking/content/{run_id}.parquet', index=False)
+        schema = pq.read_schema(data/'asking/content/seed.parquet')
+        result = pd.concat(values, ignore_index=True).reindex(columns=schema.names)
+        pq.write_table(pa.Table.from_pandas(result, schema=schema, preserve_index=False), data/f'asking/content/{run_id}.parquet')
     print(pd.Series([r['status'] for r in records]).value_counts().to_dict(), flush=True)
-    return len(candidates) > len(batch)
+    return len(candidates) > len(batch) or any(r['status'] in ('failed','error') and r['attempt'] < 3 for r in records)
 
 
 def enrich_rcn(target, data):
@@ -172,7 +185,9 @@ def enrich_rcn(target, data):
     frame['price_per_m2'] = frame.price_pln/frame.area_m2
     frame['usable_basic'] = frame.valid_date & frame.market.isin(['primary','secondary']) & frame.price_pln.gt(0) & frame.area_m2.gt(0)
     frame['candidate_standard_sale'] = frame.usable_basic & frame.deal_type.isin(['','1']) & frame.share.isin(['','1/1']) & frame.price_per_m2.between(500,100000) & frame.area_m2.between(10,500)
-    frame.drop_duplicates(['transaction_id','property_id','unit_id']).to_parquet(target,index=False)
+    frame = frame.drop_duplicates(['transaction_id','property_id','unit_id'])
+    schema = pq.read_schema(data/'rcn/2026.parquet')
+    pq.write_table(pa.Table.from_pandas(frame, schema=schema, preserve_index=False), target)
 
 
 def update_rcn(data):
@@ -207,6 +222,7 @@ def update_rcn(data):
                 target.replace(data/f'rcn/{name}.parquet')
             manifest = [r for r in manifest if r['name']!=name]
             manifest.append(dict(name=name,url=url,bytes=archive.stat().st_size,sha256=digest))
+            manifest_path.write_text(json.dumps(sorted(manifest,key=lambda x:x['name']),indent=2),encoding='utf-8')
     manifest_path.write_text(json.dumps(sorted(manifest,key=lambda x:x['name']),indent=2),encoding='utf-8')
 
 
@@ -220,16 +236,25 @@ def main():
     catalog_path = data/'asking/catalog.parquet'
     catalog = pd.read_parquet(catalog_path)
     if args.mode == 'daily':
-        catalog = refresh_catalog(catalog)
+        catalog = refresh_catalog(catalog, data)
         catalog.to_parquet(catalog_path,index=False)
     run_id = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%f')
-    more = process_batch(data,catalog,args.batch_size,run_id,args.mode=='daily')
+    more = process_batch(data,catalog,args.batch_size,run_id)
+    rcn_status = 'not_checked'
     if args.mode == 'daily':
-        update_rcn(data)
-    status = dict(run_id=run_id, mode=args.mode, catalog_resources=len(catalog), more=bool(more))
+        try:
+            update_rcn(data)
+            rcn_status = 'checked'
+        except Exception as exc:
+            rcn_status = 'failed'
+            print(f'::error::RCN update failed: {type(exc).__name__}: {exc}', flush=True)
+    ledger = pd.concat([pd.read_parquet(f) for f in (data/'asking/resources').glob('*.parquet')],ignore_index=True)
+    ledger = ledger.sort_values('attempt').drop_duplicates('resource_id',keep='last')
+    warsaw = ledger[ledger.warsaw_rows.gt(0)]
+    status = dict(run_id=run_id, mode=args.mode, catalog_resources=len(catalog), attempted_resources=len(ledger), unattempted_resources=int((~catalog.resource_id.isin(ledger.resource_id)).sum()), status_counts=ledger.status.value_counts().to_dict(), warsaw_resources=len(warsaw), warsaw_datasets=int(warsaw.dataset_id.nunique()), first_observed=str(warsaw.date.min()), last_observed=str(warsaw.date.max()), more=bool(more), rcn_status=rcn_status)
     (data/'last_run.json').write_text(json.dumps(status,indent=2),encoding='utf-8')
     if os.environ.get('GITHUB_OUTPUT'):
-        with open(os.environ['GITHUB_OUTPUT'],'a') as out: print(f'more={str(bool(more)).lower()}',file=out)
+        with open(os.environ['GITHUB_OUTPUT'],'a') as out: print(f'more={str(bool(more)).lower()}',file=out); print(f'rcn_status={rcn_status}',file=out)
 
 
 if __name__ == '__main__':

@@ -56,3 +56,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run warsaw-market.yml --ref main -f mode=backfill
+      - name: Surface RCN source failure
+        if: steps.ingest.outputs.rcn_status == 'failed'
+        run: exit 1
