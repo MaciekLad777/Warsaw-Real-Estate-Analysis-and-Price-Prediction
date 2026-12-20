@@ -1,0 +1,98 @@
+[
+  {
+    "name": "2006-2015",
+    "url": "https://architektura.um.warszawa.pl/documents/12025039/153532901/zbior_danych_rciwn_2006_2015_wynik.zip/bc04aac6-00f4-bf46-7d17-6504c0e8aadb?t=1796309507719",
+    "bytes": 73989691,
+    "sha256": "f198a515c1c2e626cc44dcf40cb7fb19e6bb6bd21e666c18479b7d490c84cb51",
+    "files": [
+      [
+        "zbior_danych_rciwn_2006_2015_wynik.gml",
+        558873662
+      ]
+    ]
+  },
+  {
+    "name": "2016-2020",
+    "url": "https://architektura.um.warszawa.pl/documents/12025039/153532901/zbior_danych_rciwn_2016_2020_wynik.zip/92e24bdb-f438-e49e-c349-03aa8f8d78c0?t=1796309513841",
+    "bytes": 228118541,
+    "sha256": "64bce2115671c9b769adea10fec26f9c2ff2f9ef70295f7a8945537f5034b5b1",
+    "files": [
+      [
+        "zbior_danych_rciwn_2016_2020_wynik.gml",
+        1335822436
+      ]
+    ]
+  },
+  {
+    "name": "2021",
+    "url": "https://architektura.um.warszawa.pl/documents/12025039/153532901/zbior_danych_rciwn_2021_wynik.zip/da5dd45f-d7d6-9570-827f-d5bb79508165?t=1796309515126",
+    "bytes": 54663031,
+    "sha256": "976b8f7274425d08902e52f149ec1ab1e789f54104c7fd65e99e2e01aa05acda",
+    "files": [
+      [
+        "zbior_danych_rciwn_2021_wynik.gml",
+        297090996
+      ]
+    ]
+  },
+  {
+    "name": "2022",
+    "url": "https://architektura.um.warszawa.pl/documents/12025039/153532901/zbior_danych_rciwn_2022_wynik.zip/12dc33c5-1190-fc98-6429-aeba9e8eb45d?t=1796309516129",
+    "bytes": 43136144,
+    "sha256": "6ab48a7724dccf9261b38d0d015ba0cf6d40680a13fb181f47035ac2a02e1e33",
+    "files": [
+      [
+        "zbior_danych_rciwn_2022_wynik.gml",
+        232453803
+      ]
+    ]
+  },
+  {
+    "name": "2023",
+    "url": "https://architektura.um.warszawa.pl/documents/12025039/153532901/zbior_danych_rciwn_2023_wynik.zip/cb517131-416e-6dd5-d385-faae26ef0080?t=1796309517165",
+    "bytes": 43523000,
+    "sha256": "fcc725cb67ad2f7b6613cefe4b6bd372f14c1a4136462976a20f8886995b5b0c",
+    "files": [
+      [
+        "zbior_danych_rciwn_2023_wynik.gml",
+        235856900
+      ]
+    ]
+  },
+  {
+    "name": "2024",
+    "url": "https://architektura.um.warszawa.pl/documents/12025039/153532901/zbior_danych_rciwn_2024_wynik.zip/967377fe-a981-50d4-a8b7-cf26844bbfcb?t=1796309518198",
+    "bytes": 43812947,
+    "sha256": "a7adcfad23e707ed58e4eb8e5dcd327e3dc48bc7c29c7a035a62b1716ca2e204",
+    "files": [
+      [
+        "zbior_danych_rciwn_2024_wynik.gml",
+        239711649
+      ]
+    ]
+  },
+  {
+    "name": "2025",
+    "url": "https://architektura.um.warszawa.pl/documents/12025039/153532901/zbior_danych_rciwn_2025_wynik.zip/754200db-0ff4-c548-7db0-cb4033b0d9d7?t=1796309519411",
+    "bytes": 53248153,
+    "sha256": "b08a28eb9feed24fe4bd8a2d7d634e0311ae1b9a2e81356937039efe6aec6ef1",
+    "files": [
+      [
+        "zbior_danych_rciwn_2025_wynik.gml",
+        292671373
+      ]
+    ]
+  },
+  {
+    "name": "2026",
+    "url": "https://architektura.um.warszawa.pl/documents/12025039/153532901/zbior_danych_rciwn_2026_20261201_wynik.zip/14159b7c-c980-6214-a6f6-12bfae1db76b?t=1796309506749",
+    "bytes": 24180353,
+    "sha256": "15ef4a41aee187712a5645022fc09296e1f41a216e48083e21bd59d199cb091d",
+    "files": [
+      [
+        "zbior_danych_rciwn_2026_20261201_wynik.gml",
+        132564592
+      ]
+    ]
+  }
+]
