@@ -1,16 +1,16 @@
 {
-  "run_id": "20261220T050636295820",
+  "run_id": "20261220T050721035524",
   "mode": "backfill",
   "catalog_resources": 123421,
-  "attempted_resources": 73051,
-  "unattempted_resources": 50370,
+  "attempted_resources": 73544,
+  "unattempted_resources": 49877,
   "status_counts": {
-    "parsed": 72641,
-    "error": 199,
-    "failed": 189,
+    "parsed": 73131,
+    "error": 201,
+    "failed": 190,
     "unsupported": 22
   },
-  "warsaw_resources": 56926,
+  "warsaw_resources": 57310,
   "warsaw_datasets": 328,
   "first_observed": "2025-07-28",
   "last_observed": "2026-12-20",
