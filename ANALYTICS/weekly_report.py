@@ -103,7 +103,7 @@ def public_candidates(result):
     cols=['unit_key','district','street','unit_id','area_m2','total_price_reference','observed_asking_price_per_m2','prediction','lower_80','upper_80','lower_90','upper_90','point_gap','conservative_gap','peer_gap','peer_reference','change_4w_pct','change_1w_pct','tier','review_flags','source_age_days','similar_offer_count','url','developer_key','comparison_profile','project']
     # Remove internal identity strings from public client payload; compact stable
     # group IDs support diversification client side. Source unit IDs remain links.
-    rows=rows[cols].copy(); rows['developer_group']=rows.developer_key.map(lambda value: hashlib.sha256(str(value).encode()).hexdigest()[:10]); rows['profile_group']=rows.comparison_profile.map(lambda value:hashlib.sha256(str(value).encode()).hexdigest()[:12]); rows=rows.drop(columns=['developer_key','comparison_profile','project']); rows['url']=rows.url.where(rows.url.str.startswith('https://',na=False),'')
+    rows=rows[cols].copy(); rows['developer_group']=rows.developer_key.map(lambda value: hashlib.sha256(str(value).encode()).hexdigest()[:10]); rows['profile_group']=rows.comparison_profile.map(lambda value:hashlib.sha256(str(value).encode()).hexdigest()[:12]); rows['project_group']=(rows.developer_group+'|'+rows.project.fillna(rows.street).fillna('')).map(lambda value:hashlib.sha256(str(value).encode()).hexdigest()[:12]); rows=rows.drop(columns=['developer_key','comparison_profile','project']); rows['url']=rows.url.where(rows.url.str.startswith('https://',na=False),'')
     return rows
 
 
@@ -170,4 +170,5 @@ def build(data,archive,work,source_dir,asof):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--data',type=Path,required=True);p.add_argument('--archive',type=Path,required=True);p.add_argument('--work',type=Path,required=True);p.add_argument('--source-dir',type=Path,required=True);p.add_argument('--as-of',required=True);a=p.parse_args();build(a.data,a.archive,a.work,a.source_dir,a.as_of)
+
 
