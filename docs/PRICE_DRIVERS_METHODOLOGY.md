@@ -1,5 +1,7 @@
 # Stage 2 — What drives Warsaw apartment prices?
 
+**Completed evidence:** [research findings and decision record](PRICE_DRIVERS_FINDINGS.md) · [executed notebook](../NOTEBOOKS/02_Warsaw_Price_Drivers.ipynb) · [evidence tables](evidence/price_drivers/).
+
 ## Research scope
 
 This research stage asks which price differences are associated with apartment size, market segment, geography and infrastructure, and whether the original richer listing attributes improve explanatory prediction. We retain the original investigation of distance features, correlations, Lasso, PCA and SHAP. The purpose is to inform feature selection and model design for Stage 3 while making the evidence inspectable.

@@ -80,3 +80,5 @@ The [live data pipeline](live_data/README.md) collects official developer price-
 ## Weekly Intelligence development
 
 The [implementation roadmap](docs/WEEKLY_ROADMAP.md) connects the original price-driver research, geographic feature engineering, explanatory models and valuation pipeline to a weekly market intelligence product. The [data foundation](docs/DATA_FOUNDATION.md) documents the shared modeling population, temporal policy, reconciliation, feature whitelist and validation evidence. New experiments are developed on this branch alongside the original notebooks and the independently maintained live data pipeline.
+
+The [Stage 2 price-driver research](docs/PRICE_DRIVERS_FINDINGS.md) presents conditional price associations, geographical feature ablations, PCA, Lasso, XGBoost and SHAP evidence, supported by the [executed research notebook](NOTEBOOKS/02_Warsaw_Price_Drivers.ipynb).
