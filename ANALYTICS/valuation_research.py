@@ -80,17 +80,20 @@ def diagnostics(frame,dimensions):
 
 def score(bundle,offers):
     out=offers.copy(); out['prediction']=np.nan
-    out['valuation_mode']='unavailable'; out['valuation_status']='missing district or invalid area'
+    out['valuation_mode']='unavailable'; out['valuation_status']='missing district, invalid area or unsupported market'
     for col in ['lower_80','upper_80','lower_90','upper_90']: out[col]=np.nan
     valid=out.district.isin(bundle['districts']) & out.area_m2.between(15,250) & out.market.isin(['primary','secondary'])
     geo=geo_available(out)
-    for mode,mask in [('geo',valid & geo),('district',valid & ~geo)]:
+    out.loc[valid & ~geo & out.market.eq('secondary'),'valuation_status']='secondary district-only model failed holdout benchmark'
+    for mode,mask in [('geo',valid & geo),('district',valid & ~geo & out.market.eq('primary'))]:
         if not mask.any(): continue
         out.loc[mask,'prediction']=bundle['models'][mode].predict(out.loc[mask])
         v=intervals(out.loc[mask],bundle['calibration'][mode])
         for col in ['lower_80','upper_80','lower_90','upper_90']: out.loc[mask,col]=v[col].to_numpy()
         out.loc[mask,'valuation_mode']=mode; out.loc[mask,'valuation_status']='estimated'
     out['estimated_total_pln']=out.prediction*out.area_m2
+    out['model_as_of']=bundle['as_of']
+    out['training_cutoff']=bundle['train_cutoff']
     for col in ['lower_80','upper_80','lower_90','upper_90']: out[col+'_total_pln']=out[col]*out.area_m2
     out['asking_vs_estimate_pct']=100*(out.observed_asking_price_per_m2/out.prediction-1)
     return out
@@ -158,9 +161,19 @@ def main(data_dir,out):
     pd.concat(tests).to_parquet(out/'holdout_predictions.parquet',index=False)
     bundle={'models':models,'calibration':prod_cal,'districts':sorted(data.district.unique()),'as_of':'2026-12-20','train_cutoff':str(cutoff('2026-12-20').date())}
     joblib.dump(bundle,out/'valuation_model.joblib',compress=3)
+    original=bundle
     bundle=joblib.load(out/'valuation_model.joblib')
+    probe=data.sample(20,random_state=42)
+    for mode in MODES:
+        np.testing.assert_allclose(original['models'][mode].predict(probe),bundle['models'][mode].predict(probe),rtol=1e-10)
     offers=pd.read_parquet(data_dir/'valuation_scoring.parquet'); offers=offers[offers.valuation_date.eq(offers.valuation_date.max())].copy()
     scored=score(bundle,offers); scored.to_parquet(out/'latest_weekly_valuations.parquet',index=False)
+    probe=offers.head(100).copy()
+    changed=probe.copy(); changed['observed_asking_price_pln']*=2; changed['observed_asking_price_per_m2']*=2
+    np.testing.assert_allclose(score(bundle,probe).prediction,score(bundle,changed).prediction,equal_nan=True)
+    fallback=offers[offers.district.isin(bundle['districts']) & offers.area_m2.between(15,250)].head(1).copy()
+    fallback['market']='secondary'; fallback['longitude']=np.nan
+    assert score(bundle,fallback).prediction.isna().all()
     valid=scored.valuation_status.eq('estimated')
     assert scored.loc[valid,'prediction'].notna().all() and (scored.loc[valid,'lower_90']<=scored.loc[valid,'lower_80']).all()
     assert (scored.loc[valid,'lower_80']<=scored.loc[valid,'prediction']).all() and (scored.loc[valid,'upper_80']>=scored.loc[valid,'prediction']).all() and (scored.loc[valid,'upper_90']>=scored.loc[valid,'upper_80']).all()
@@ -177,3 +190,4 @@ def main(data_dir,out):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(); p.add_argument('--data',type=Path,required=True); p.add_argument('--out',type=Path,required=True); a=p.parse_args(); main(a.data,a.out)
+
