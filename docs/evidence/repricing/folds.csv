@@ -1,0 +1,3 @@
+origin,end,train_n,train_events,validation_n,validation_events,train_last_label_date
+2026-03-01,2026-04-19,105687,3095,56263,1001,2026-02-22
+2026-05-03,2026-06-21,170514,4133,53563,1214,2026-04-26

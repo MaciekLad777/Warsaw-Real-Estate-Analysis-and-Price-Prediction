@@ -1,0 +1,30 @@
+{
+  "selected_recipe": "global-rate",
+  "status": "research_only",
+  "gates": {
+    "brier_improvement": false,
+    "ap_improvement": false,
+    "top_decile_lift": false,
+    "calibration": false,
+    "cluster_interval": false
+  },
+  "paired_bootstrap": {
+    "difference": 0.0007034951392992109,
+    "ci_low": -0.0001411629634461947,
+    "ci_high": 0.0015920391866458448,
+    "clusters": 245
+  },
+  "benchmark": "developer-prior",
+  "brier_skill": -0.025239440607755848,
+  "train_mature_n": 430050,
+  "train_events": 10435,
+  "latest_scored": 15194,
+  "calibration_n": 44147,
+  "calibration_events": 769,
+  "test_n": 70238,
+  "test_events": 2057,
+  "source_revision": "399ae1ed70a42d4d851a9fcbce94971aee2c3bfe",
+  "code_revision": "661fb408607d1343c5c95ad29226429d70b8741b",
+  "cutoff": "2026-12-20",
+  "model_sha256": "a9d528f4d2f6d76cc043b1e492219fe1281867cbe1e560fd99695eebe0fdd893"
+}
