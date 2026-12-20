@@ -1,7 +1,7 @@
 {
   "data_revision": "399ae1ed70a42d4d851a9fcbce94971aee2c3bfe",
   "foundation_code_revision": "07809026b7fd871b367bee0b30fdce6f42f47268",
-  "analysis_code_revision": "5cb8b611aa2313365e0d51ed511de4548387b774",
+  "analysis_code_revision": "865eb1bdc4e224e149f0871a169a0b20bc2f39d6",
   "input_hashes": {
     "transactions.parquet": "ee86a8eda9fd1d72ab2be307f750b71a89266621a1999573e5163c4d7dd3c2f4",
     "weekly_offers.parquet": "3e2b6a56a450e6d8c6c298db5419284e868c530b8ce0296fc8d66973839b265f",
@@ -27,6 +27,7 @@
     "formula": "log_price ~ log_area + C(market, Treatment(reference=\"secondary\")) + C(district) + C(period) + log_centre_km + log_metro_km + log_train_km + log_tram_km + log_bus_km + log_mall_km",
     "covariance": "building-cluster robust standard errors",
     "rich_observations": 76271,
+    "rich_baseline_r_squared_same_sample": 0.49415876007091764,
     "rich_r_squared": 0.5233417987808096
   },
   "rcn_experiments": {

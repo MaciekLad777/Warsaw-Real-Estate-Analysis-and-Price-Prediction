@@ -1,0 +1,3 @@
+baseline,candidate,records,clusters,bootstrap_replicates,baseline_mae_pln_m2,candidate_mae_pln_m2,candidate_minus_baseline_mae,ci_low_pln_m2,ci_high_pln_m2,relative_mae_change_pct
+Legacy Lasso core,Legacy Lasso rich,6679,4854,1000,2406.9414946655284,2003.802749042492,-403.13874562303647,-446.5520195250597,-358.589448489123,-16.74900476461548
+Legacy XGBoost core,Legacy XGBoost rich,6679,4854,1000,1974.5280405852045,1665.8913419007556,-308.6366986844492,-342.82759687806015,-274.99778354868636,-15.630909885330187
