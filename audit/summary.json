@@ -105,7 +105,7 @@
       "identifiable_rooms_present": 0,
       "identifiable_floor_present": 0,
       "identifiable_coordinate_address_conflict": 105,
-      "median_price_per_m2": 17101.0,
+      "median_price_per_m2": 17103.1,
       "future_effective_dates": 0,
       "units_from_same_day_source": 46
     },
@@ -129,7 +129,7 @@
       "identifiable_rooms_present": 562,
       "identifiable_floor_present": 555,
       "identifiable_coordinate_address_conflict": 0,
-      "median_price_per_m2": 17253.0,
+      "median_price_per_m2": 17268.98,
       "future_effective_dates": 5,
       "units_from_same_day_source": 7545
     },
@@ -224,7 +224,7 @@
   "rcn_source_freshness": {
     "source": "National Geoportal RCN WFS",
     "source_url": "https://mapy.geoportal.gov.pl/wss/service/rcn",
-    "municipal_error": "ConnectTimeout: HTTPSConnectionPool(host='wms2.um.warszawa.pl', port=443): Max retries exceeded with url: /geoserver/rcn/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=rcn%3Alokale&count=500&outputFormat=application%2Fjson&srsName=EPSG%3A4326&CQL_FILTER=LOK_FUNKCJA+%3D+%27mieszkalna%27+AND+TRAN_WERSJA_ID+%3E%3D+%272026-12-10T00%3A00%3A00%27&sortBy=TRAN_WERSJA_ID+A%2CTRAN_LOKALNY_ID_IIP+A%2CLOK_ID_LOKALU+A&propertyName=SHAPE%2CLOK_ID_LOKALU%2CLOK_LICZBA_IZB%2CLOK_NR_KOND%2CLOK_POW_UZYT%2CLOK_CENA_BRUTTO%2CNIER_RODZAJ%2CNIER_PRAWO%2CNIER_UDZIAL%2CNIER_CENA_BRUTTO%2CTRAN_LOKALNY_ID_IIP%2CTRAN_WERSJA_ID%2CTRAN_RODZAJ_TRANS%2CTRAN_RODZAJ_RYNKU%2CTRAN_CENA_BRUTTO%2CDOK_DATA%2CLOK_ADRES%2CTERYT&startIndex=0 (Caused by ConnectTimeoutError(<HTTPSConnection(host='wms2.um.warszawa.pl', port=443) at 0x7f5d5c1c1f90>, 'Connection to wms2.um.warszawa.pl timed out. (connect timeout=15)'))",
+    "municipal_error": "ConnectTimeout: HTTPSConnectionPool(host='wms2.um.warszawa.pl', port=443): Max retries exceeded with url: /geoserver/rcn/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=rcn%3Alokale&count=500&outputFormat=application%2Fjson&srsName=EPSG%3A4326&CQL_FILTER=LOK_FUNKCJA+%3D+%27mieszkalna%27+AND+TRAN_WERSJA_ID+%3E%3D+%272026-12-10T00%3A00%3A00%27&sortBy=TRAN_WERSJA_ID+A%2CTRAN_LOKALNY_ID_IIP+A%2CLOK_ID_LOKALU+A&propertyName=SHAPE%2CLOK_ID_LOKALU%2CLOK_LICZBA_IZB%2CLOK_NR_KOND%2CLOK_POW_UZYT%2CLOK_CENA_BRUTTO%2CNIER_RODZAJ%2CNIER_PRAWO%2CNIER_UDZIAL%2CNIER_CENA_BRUTTO%2CTRAN_LOKALNY_ID_IIP%2CTRAN_WERSJA_ID%2CTRAN_RODZAJ_TRANS%2CTRAN_RODZAJ_RYNKU%2CTRAN_CENA_BRUTTO%2CDOK_DATA%2CLOK_ADRES%2CTERYT&startIndex=0 (Caused by ConnectTimeoutError(<HTTPSConnection(host='wms2.um.warszawa.pl', port=443) at 0x7f8819bdf090>, 'Connection to wms2.um.warszawa.pl timed out. (connect timeout=15)'))",
     "provider_latest_version": "2026-11-10T09:12:48Z",
     "checked_date": "2026-12-20",
     "requested_from": "2026-12-10",
