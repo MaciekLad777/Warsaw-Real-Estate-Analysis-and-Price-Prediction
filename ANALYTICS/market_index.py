@@ -160,7 +160,7 @@ def weekly_index(d,out):
     d.week_end=pd.to_datetime(d.week_end); d.snapshot_date=pd.to_datetime(d.snapshot_date)
     assert not d.duplicated(['week_end','unit_key']).any()
     coverage=d.groupby('week_end').agg(observed_n=('unit_key','size'),developers=('developer_key','nunique'),explicit_apartment_share=('explicit_apartment','mean'),known_district_share=('district',lambda x:x.notna().mean()),derived_area_share=('area_derived','mean'),fresh_7_share=('source_age_days',lambda x:x.le(7).mean()),conflict_share=('latest_price_conflict','mean')).reset_index()
-    d=prepare(d[eligible(d,'price_per_m2') & d.source_age_days.le(14) & ~d.latest_price_conflict & d.unit_key.notna()],'price_per_m2')
+    d=prepare(d[eligible(d,'price_per_m2') & d.source_age_days.le(14) & ~d.latest_price_conflict & d.unit_key.notna() & d.developer_key.notna()],'price_per_m2')
     counts=d.groupby('week_end').size(); coverage['eligible_n']=coverage.week_end.map(counts).fillna(0)
     coverage.to_csv(out/'offer_coverage.csv',index=False)
     by={w:g for w,g in d.groupby('week_end') if w>=BASE}; dates=sorted(by); assert dates[0]==BASE
@@ -250,10 +250,12 @@ def transaction_index(raw,out,asof):
 
 def main(data,out,asof):
     out.mkdir(parents=True,exist_ok=True)
-    offers=pd.read_parquet(data/'weekly_offers.parquet'); weekly,stress1=weekly_index(offers,out)
+    offers=pd.read_parquet(data/'weekly_offers.parquet')
+    offers=offers[pd.to_datetime(offers.week_end).le(pd.Timestamp(asof))]
+    weekly,stress1=weekly_index(offers,out)
     del offers
     monthly,stress2,mature=transaction_index(pd.read_parquet(data/'transactions.parquet'),out,asof)
-    summary={'as_of':asof,'source_revision':'399ae1ed70a42d4d851a9fcbce94971aee2c3bfe','code_revision':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+    summary={'as_of':asof,'source_revision':json.loads((data/'manifest.json').read_text())['data_revision'],'code_revision':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
              'offer_base':str(BASE.date()),'weekly_links':len(weekly)-1,'weekly_status_counts':weekly.status.value_counts().to_dict(),
              'transaction_mature_through':mature,'transaction_months':monthly.groupby('market').size().to_dict(),
              'offer_stress_mean_abs_error_pp':pd.DataFrame(stress1).groupby('method').absolute_error_pp.mean().to_dict(),
@@ -264,4 +266,5 @@ def main(data,out,asof):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(); parser.add_argument('--data',type=Path,required=True); parser.add_argument('--out',type=Path,required=True); parser.add_argument('--as-of',required=True); args=parser.parse_args(); main(args.data,args.out,args.as_of)
+
 

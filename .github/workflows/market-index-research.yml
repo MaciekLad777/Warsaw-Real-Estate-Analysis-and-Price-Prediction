@@ -4,6 +4,7 @@ on:
     branches: [weekly-intelligence]
     paths:
       - 'ANALYTICS/market_index.py'
+      - 'ANALYTICS/benchmark_market_index.py'
       - 'NOTEBOOKS/04_Market_Index.ipynb'
       - '.github/workflows/market-index-research.yml'
 permissions:
@@ -46,6 +47,8 @@ jobs:
       - name: Compute and validate index candidates
         id: research
         run: python -m ANALYTICS.market_index --data generated-data --out generated-research/market_index --as-of 2026-12-20
+      - name: Compare with frozen NBP reference
+        run: python -m ANALYTICS.benchmark_market_index --reference docs/evidence/market_index/nbp_reference.csv --index generated-research/market_index/monthly_transaction_index.csv --out generated-research/market_index
       - name: Execute evidence notebook
         run: python -m ANALYTICS.execute_notebook NOTEBOOKS/04_Market_Index.ipynb
       - name: Preserve reproducible index evidence
@@ -66,3 +69,4 @@ jobs:
           name: market-index-research-2026-12-20
           path: generated-research/market_index/
           retention-days: 7
+
