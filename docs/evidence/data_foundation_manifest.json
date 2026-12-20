@@ -1,6 +1,6 @@
 {
   "data_revision": "399ae1ed70a42d4d851a9fcbce94971aee2c3bfe",
-  "code_revision": "07809026b7fd871b367bee0b30fdce6f42f47268",
+  "code_revision": "e497d6ff95ff2da34b216be70931da1f702128a8",
   "code_hashes": {
     "ANALYTICS/prepare_data.py": "68f0743ed7b91b251907b83ec8bfea5b16a31c7747a0102a3735a10b958cb832",
     "ANALYTICS/prepare_data.sql": "c7f96b46a936bc165e76a7e2aca2d37bbc800f5ca040b7185cda256afe7e5127",
@@ -193,8 +193,8 @@
     {
       "file": "weekly_offers.parquet",
       "rows": 500729,
-      "bytes": 13906815,
-      "sha256": "3e2b6a56a450e6d8c6c298db5419284e868c530b8ce0296fc8d66973839b265f"
+      "bytes": 13906940,
+      "sha256": "42536ce34ef5047325adf942d08d6097ff33cefba9607efe2adae1ba2bf483aa"
     },
     {
       "file": "weekly_coverage.parquet",
@@ -211,8 +211,8 @@
     {
       "file": "valuation_scoring.parquet",
       "rows": 500729,
-      "bytes": 7627239,
-      "sha256": "a91ce9f48f5f85d3e22b5ffdf47faa232748d1d8278c76c0b0577ba88dd5d842"
+      "bytes": 7627364,
+      "sha256": "f908f144beffa6894a13fa23f0c4f118b291bf3b9812ce557850050404896e4a"
     }
   ]
 }
