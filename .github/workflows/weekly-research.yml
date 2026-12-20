@@ -1,0 +1,57 @@
+name: Weekly intelligence research validation
+on:
+  push:
+    branches: [weekly-intelligence]
+    paths:
+      - 'ANALYTICS/**'
+      - 'NOTEBOOKS/01_Weekly_Data_Foundation.ipynb'
+      - 'live_data/audit_market.py'
+      - '.github/workflows/weekly-research.yml'
+permissions:
+  contents: write
+concurrency:
+  group: weekly-intelligence-research
+  cancel-in-progress: false
+jobs:
+  data-foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WEEKLY_DUCKDB_MEMORY: 6GB
+      WEEKLY_MODEL_DATA: ${{ github.workspace }}/generated-data
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 399ae1ed70a42d4d851a9fcbce94971aee2c3bfe
+          path: market-data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install research environment
+        run: pip install -r ANALYTICS/requirements.txt 'nbformat>=5,<6' 'nbclient>=0.10,<1' 'ipykernel>=6,<7' 'matplotlib>=3.8,<4'
+      - name: Build data foundation and validate cohort rules
+        run: python -m ANALYTICS.prepare_data --data market-data --out generated-data --as-of 2026-12-20
+      - name: Execute evidence notebook
+        run: python -m ANALYTICS.execute_notebook NOTEBOOKS/01_Weekly_Data_Foundation.ipynb
+      - name: Preserve compact research evidence
+        run: |
+          mkdir -p docs/evidence
+          cp generated-data/manifest.json docs/evidence/data_foundation_manifest.json
+          cp generated-data/feature_contract.json docs/evidence/feature_contract.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/evidence/data_foundation_manifest.json docs/evidence/feature_contract.json NOTEBOOKS/01_Weekly_Data_Foundation.ipynb
+          if ! git diff --cached --quiet; then
+            git commit -m "Record executed data foundation evidence $GITHUB_RUN_ID"
+            git push origin HEAD:weekly-intelligence
+          fi
+      - name: Upload reusable modeling datasets
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-data-foundation-2026-12-20
+          path: |
+            generated-data/*.parquet
+            generated-data/manifest.json
+            generated-data/feature_contract.json
+          retention-days: 7

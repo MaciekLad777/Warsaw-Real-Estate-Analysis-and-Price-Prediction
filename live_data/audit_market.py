@@ -29,19 +29,8 @@ def export(db, out, name, query):
     db.execute(f"COPY ({query}) TO {sql_path(out / (name + '.csv'))} (HEADER, DELIMITER ',')")
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--data', type=Path, required=True)
-    parser.add_argument('--out', type=Path, required=True)
-    parser.add_argument('--as-of', default=date.today().isoformat())
-    args = parser.parse_args()
-    data, out = args.data.resolve(), args.out.resolve()
-    out.mkdir(parents=True, exist_ok=True)
-    db = duckdb.connect()
-    db.execute("SET memory_limit='4GB'")
-    db.execute("SET threads=4")
-    db.execute(f"SET temp_directory={sql_path(out / '.duckdb-temp')}")
-    as_of = date.fromisoformat(args.as_of).isoformat()
+def setup_market_views(db, data):
+    """Create the shared audited source, offer and transaction relations."""
     db.execute(f"CREATE TEMP VIEW catalog AS SELECT * FROM read_parquet({sql_path(data/'asking/catalog.parquet')})")
     db.execute(f"CREATE TEMP VIEW attempts AS SELECT * FROM read_parquet({sql_path(data/'asking/resources/*.parquet')}, union_by_name=true, filename=true)")
     db.execute("""
@@ -100,6 +89,22 @@ def main():
           FROM ledger l JOIN content_stats p ON l.dataset_id=p.dataset_id AND l.sha256=p.source_sha256
           WHERE l.status='parsed' AND l.warsaw_rows>0 AND try_cast(l.date AS DATE) IS NOT NULL;
     """)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--data', type=Path, required=True)
+    parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--as-of', default=date.today().isoformat())
+    args = parser.parse_args()
+    data, out = args.data.resolve(), args.out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    db = duckdb.connect()
+    db.execute("SET memory_limit='4GB'")
+    db.execute("SET threads=4")
+    db.execute(f"SET temp_directory={sql_path(out / '.duckdb-temp')}")
+    as_of = date.fromisoformat(args.as_of).isoformat()
+    setup_market_views(db, data)
     summary = {'as_of':as_of}
     summary['ingestion'] = one(db,"""
       SELECT (SELECT count(*) FROM catalog) AS catalog_resources,
