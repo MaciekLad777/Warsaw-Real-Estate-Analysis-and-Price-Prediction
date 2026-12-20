@@ -1,6 +1,6 @@
 # Live Warsaw market data
 
-This ingestion pipeline extends the original analysis with observed daily developer price-list snapshots and actual residential transactions. GitHub-hosted Actions runs at 07:23 UTC every day. Historical backfill runs in resumable batches of up to 2,500 source resources; the next batch is queued automatically after its checkpoint has been pushed.
+This ingestion pipeline extends the original analysis with observed daily developer price-list snapshots and actual residential transactions. GitHub-hosted Actions runs at 07:23 UTC every day. Historical backfill commits chunks of up to 500 source resources, processing up to five chunks in each Actions run. The next run is queued automatically while eligible history remains.
 
 ## Data branch
 

@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 import tempfile
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta, datetime, timezone
@@ -24,6 +25,7 @@ from parse_rcn import parse_archive
 
 API = 'https://api.dane.gov.pl'
 RCN_PAGE = 'https://architektura.um.warszawa.pl/udostepniane-dane-rcn1'
+LOCAL = threading.local()
 
 
 def session():
@@ -34,10 +36,11 @@ def session():
 
 
 def get(url):
-    with session() as s:
-        response = s.get(url, timeout=(15, 60))
-        response.raise_for_status()
-        return response.content
+    if not hasattr(LOCAL, 'session'):
+        LOCAL.session = session()
+    response = LOCAL.session.get(url, timeout=(15, 45))
+    response.raise_for_status()
+    return response.content
 
 
 def pages(url):

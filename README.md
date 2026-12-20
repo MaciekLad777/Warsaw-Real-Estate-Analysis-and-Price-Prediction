@@ -75,4 +75,4 @@ The final model achieved a **Mean Absolute Error (MAE) below 16**, which is impr
 
 ## Live market data pipeline
 
-The [live data pipeline](live_data/README.md) collects official developer price-list snapshots and Warsaw residential transactions using scheduled GitHub Actions. Its persistent [market-data branch](../../tree/market-data) records ingestion progress and source provenance.
+The [live data pipeline](live_data/README.md) collects official developer price-list snapshots and Warsaw residential transactions using scheduled GitHub Actions. Its persistent [market-data branch](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/tree/market-data) records ingestion progress and source provenance.

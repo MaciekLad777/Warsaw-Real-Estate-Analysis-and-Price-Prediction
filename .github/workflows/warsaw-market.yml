@@ -36,22 +36,25 @@ jobs:
           cache: pip
           cache-dependency-path: live_data/requirements.txt
       - run: pip install -r live_data/requirements.txt
-      - name: Ingest and validate
+      - name: Ingest and persist resumable checkpoints
         id: ingest
         env:
           MODE: ${{ inputs.mode || (github.event_name == 'push' && 'backfill' || 'daily') }}
-        run: python live_data/update.py --data market-data --mode "$MODE" --batch-size 2500
-      - name: Persist checkpoint
-        working-directory: market-data
         run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add asking rcn last_run.json
-          if [ -f last_daily_check.json ]; then git add last_daily_check.json; fi
-          if ! git diff --cached --quiet; then
-            git commit -m "Market data checkpoint $GITHUB_RUN_ID"
-            git push origin HEAD:market-data
-          fi
+          git -C market-data config user.name 'github-actions[bot]'
+          git -C market-data config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mode="$MODE"
+          for chunk in 1 2 3 4 5; do
+            python live_data/update.py --data market-data --mode "$mode" --batch-size 500
+            git -C market-data add asking rcn last_run.json
+            if [ -f market-data/last_daily_check.json ]; then git -C market-data add last_daily_check.json; fi
+            if ! git -C market-data diff --cached --quiet; then
+              git -C market-data commit -m "Market data checkpoint $GITHUB_RUN_ID/$chunk"
+              git -C market-data push origin HEAD:market-data
+            fi
+            if ! python -c "import json,sys; sys.exit(not json.load(open('market-data/last_run.json'))['more'])"; then break; fi
+            mode=backfill
+          done
       - name: Queue next historical batch
         if: steps.ingest.outputs.more == 'true'
         env:
