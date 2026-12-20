@@ -1,6 +1,6 @@
 {
-  "run_id": "20261220T081835806108",
-  "mode": "backfill",
+  "run_id": "20261220T133551500870",
+  "mode": "daily",
   "catalog_resources": 123421,
   "attempted_resources": 123421,
   "unattempted_resources": 0,
@@ -16,8 +16,8 @@
   "last_observed": "2026-12-20",
   "future_dated_resources": 1,
   "more": false,
-  "rcn_status": "not_checked",
-  "archive_status": "not_checked",
-  "wfs_status": "not_checked",
-  "catalog_status": "not_checked"
+  "rcn_status": "checked",
+  "archive_status": "unavailable",
+  "wfs_status": "checked",
+  "catalog_status": "checked"
 }
