@@ -1,0 +1,47 @@
+{
+  "source_revision": "399ae1ed70a42d4d851a9fcbce94971aee2c3bfe",
+  "code_revision": "e04f93bb6e0cfc1b164ccd31bb288479392fa74f",
+  "as_of": "2026-12-20",
+  "training_cutoff": "2026-05-31",
+  "training_n": 91671,
+  "calibration": {
+    "geo": {
+      "primary": {
+        "0.8": 0.2316281916705718,
+        "0.9": 0.31188227873352753
+      },
+      "secondary": {
+        "0.8": 0.2292755425694528,
+        "0.9": 0.30740199500822507
+      }
+    },
+    "district": {
+      "primary": {
+        "0.8": 0.23633864585650668,
+        "0.9": 0.3190729868475976
+      },
+      "secondary": {
+        "0.8": 0.3334557522761366,
+        "0.9": 0.42720142317413995
+      }
+    }
+  },
+  "offer_coverage": {
+    "district": 1437,
+    "geo": 12983,
+    "unavailable": 813
+  },
+  "versions": {
+    "pandas": "2.3.3",
+    "numpy": "2.4.6",
+    "scikit-learn": "1.9.1",
+    "xgboost": "3.2.0",
+    "catboost": "1.2.10",
+    "joblib": "1.6.0"
+  },
+  "sha256": {
+    "transactions.parquet": "ee86a8eda9fd1d72ab2be307f750b71a89266621a1999573e5163c4d7dd3c2f4",
+    "valuation_scoring.parquet": "a91ce9f48f5f85d3e22b5ffdf47faa232748d1d8278c76c0b0577ba88dd5d842",
+    "valuation_model.joblib": "e4d5276d625d18eb6ecd1aa4a5df7f085d36452ed668738b1d1441007ca8820f"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "geo": {
+    "name": "xgb-trend-deep",
+    "algorithm": "xgb",
+    "adjustment": "trend",
+    "depth": 6,
+    "coordinates": false,
+    "separate": false,
+    "alpha": 0.001
+  },
+  "district": {
+    "name": "lasso",
+    "algorithm": "lasso",
+    "adjustment": "direct",
+    "depth": 0,
+    "coordinates": false,
+    "separate": false,
+    "alpha": 0.001
+  }
+}
