@@ -1,0 +1,259 @@
+{
+  "as_of": "2026-12-20",
+  "ingestion": {
+    "catalog_resources": 123421,
+    "attempted_resources": 123421,
+    "total_attempts": 125375,
+    "unattempted": 0,
+    "parsed": 122562,
+    "warsaw_resources": 95266,
+    "warsaw_datasets": 329,
+    "parsed_without_warsaw": 27296,
+    "failed": 360,
+    "parse_error": 470,
+    "unsupported": 29,
+    "retryable": 0,
+    "missing_price_content": 0,
+    "orphan_price_content": 0
+  },
+  "confirmed_source_coverage": {
+    "indexed_resources": 109181,
+    "attempted_resources": 109181,
+    "parsed_resources": 108622,
+    "warsaw_resources": 95266,
+    "terminal_or_failed": 559,
+    "datasets": 329
+  },
+  "price_content": {
+    "stored_price_rows": 3341709,
+    "unique_source_documents": 22913,
+    "plausible_price_area_rows": 2431320,
+    "plausible_explicit_apartments": 436752,
+    "plausible_unknown_property_type": 1994568,
+    "rejected_by_plausibility": 910389,
+    "missing_price_per_m2": 17270,
+    "missing_total_price": 309306,
+    "missing_area": 28339,
+    "derived_area": 2122432,
+    "nonpositive_values": 553813,
+    "cross_price_checks": 344052,
+    "price_disagreement_over_2pct": 86882,
+    "plausible_with_unit_key": 2171389,
+    "distinct_identifiable_units_all_history": 40615,
+    "distinct_developer_keys": 289,
+    "plausible_missing_developer_key": 162,
+    "plausible_with_effective_date": 1803409,
+    "plausible_with_status": 1834,
+    "plausible_with_district": 1344922,
+    "plausible_with_rooms": 440769,
+    "plausible_with_floor": 186849,
+    "coordinate_address_conflicts": 1341,
+    "plausible_price_m2_quantiles": [
+      11400.0,
+      16621.2,
+      41700.0
+    ]
+  },
+  "snapshot_integrity": {
+    "distinct_dataset_date_content_snapshots": 94945,
+    "observed_days": 511,
+    "first_source_date": "2025-07-28",
+    "latest_source_date": "2026-12-20",
+    "future_dated_snapshots": 1,
+    "reconstructed_observations": 8726428,
+    "reconstructed_plausible_observations": 6116144,
+    "reconstructed_identified_observations": 3981205
+  },
+  "effective_date_quality": {
+    "plausible_observations": 6116144,
+    "effective_dates_present": 5084755,
+    "declared_price_date_after_snapshot": 6511,
+    "implausibly_old_price_dates": 0
+  },
+  "source_url_risk": {
+    "external_warsaw_resources": 10931,
+    "repeated_external_url_groups": 0,
+    "repeated_external_single_hash_groups": 0,
+    "date_url_pairs_at_mutability_risk": 0
+  },
+  "calendar": {
+    "days_with_warsaw_data": 511,
+    "calendar_days": 511,
+    "days_with_at_least_50_sources": 465,
+    "days_with_at_least_100_sources": 465,
+    "median_sources_per_observed_day": 188.0,
+    "maximum_sources_on_one_day": 297
+  },
+  "current_windows": {
+    "2026-12-20": {
+      "datasets_with_recent_files": 308,
+      "plausible_candidate_rows": 20623,
+      "candidate_rows_with_unit_key": 20623,
+      "distinct_identifiable_candidate_units": 15233,
+      "identifiable_explicit_apartments": 14813,
+      "identifiable_unknown_type": 420,
+      "identifiable_unknown_status": 15233,
+      "identifiable_missing_district": 807,
+      "districts_represented": 18,
+      "developer_keys": 252,
+      "distinct_unidentified_candidate_rows": 0,
+      "unit_keys_with_multiple_reported_prices": 1860,
+      "latest_effective_price_conflict_over_2pct": 23,
+      "identifiable_price_disagreement_over_2pct": 1,
+      "identifiable_cross_price_checks": 142,
+      "identifiable_derived_area": 15091,
+      "identifiable_rooms_present": 0,
+      "identifiable_floor_present": 0,
+      "identifiable_coordinate_address_conflict": 105,
+      "median_price_per_m2": 17101.0,
+      "future_effective_dates": 0,
+      "units_from_same_day_source": 46
+    },
+    "2026-09-30": {
+      "datasets_with_recent_files": 243,
+      "plausible_candidate_rows": 16577,
+      "candidate_rows_with_unit_key": 9186,
+      "distinct_identifiable_candidate_units": 7545,
+      "identifiable_explicit_apartments": 577,
+      "identifiable_unknown_type": 6968,
+      "identifiable_unknown_status": 7504,
+      "identifiable_missing_district": 4017,
+      "districts_represented": 16,
+      "developer_keys": 132,
+      "distinct_unidentified_candidate_rows": 6616,
+      "unit_keys_with_multiple_reported_prices": 426,
+      "latest_effective_price_conflict_over_2pct": 66,
+      "identifiable_price_disagreement_over_2pct": 1,
+      "identifiable_cross_price_checks": 737,
+      "identifiable_derived_area": 6801,
+      "identifiable_rooms_present": 562,
+      "identifiable_floor_present": 555,
+      "identifiable_coordinate_address_conflict": 0,
+      "median_price_per_m2": 17253.0,
+      "future_effective_dates": 5,
+      "units_from_same_day_source": 7545
+    },
+    "2026-12-13": {
+      "datasets_with_recent_files": 308,
+      "plausible_candidate_rows": 21859,
+      "candidate_rows_with_unit_key": 21859,
+      "distinct_identifiable_candidate_units": 15501,
+      "identifiable_explicit_apartments": 14569,
+      "identifiable_unknown_type": 932,
+      "identifiable_unknown_status": 15501,
+      "identifiable_missing_district": 1282,
+      "districts_represented": 17,
+      "developer_keys": 246,
+      "distinct_unidentified_candidate_rows": 0,
+      "unit_keys_with_multiple_reported_prices": 2090,
+      "latest_effective_price_conflict_over_2pct": 23,
+      "identifiable_price_disagreement_over_2pct": 1,
+      "identifiable_cross_price_checks": 139,
+      "identifiable_derived_area": 15362,
+      "identifiable_rooms_present": 0,
+      "identifiable_floor_present": 0,
+      "identifiable_coordinate_address_conflict": 108,
+      "median_price_per_m2": 17010.0,
+      "future_effective_dates": 0,
+      "units_from_same_day_source": 15133
+    }
+  },
+  "rcn_archive": {
+    "records": 392092,
+    "transactions": 392092,
+    "primary_records": 169932,
+    "secondary_records": 221795,
+    "unknown_market": 365,
+    "usable_basic": 391710,
+    "candidate_standard_sales": 388128,
+    "district_present": 391319,
+    "coordinates_present": 286083,
+    "addresses_present": 392082,
+    "first_deed_date": "2006-01-02",
+    "last_deed_date": "2026-10-02",
+    "invalid_deed_dates": 17,
+    "duplicate_composite_keys": 0
+  },
+  "rcn_gus_comparison": [
+    {
+      "primary": 9795,
+      "secondary": 14769,
+      "price_weighted_by_area": 15619.289076756406,
+      "candidate_standard_sales": 23881,
+      "year": 2024,
+      "reported_gus_primary": 8712,
+      "reported_gus_secondary": 15683,
+      "reported_gus_free_market_price_per_m2": 15849,
+      "combined_count_ratio_pct": 100.69,
+      "interpretation": "GUS counts concern market sales and a reporting cutoff; local archive contains raw market-coded residential records. Counts are not identical eligibility populations.",
+      "bdl_metadata": "https://bdl.stat.gov.pl/bdl/dane/podgrup/temat/48/597/3783",
+      "bdl_counts_reported_by": [
+        "https://www.royalproperty.com.pl/blog/ceny-transakcyjne-mieszkan-warszawa-2025-gus-bdl-wynagrodzenia-liczba-transakcji-kupujacy-premium-2026/",
+        "https://handshake.pl/rynek-w-liczbach/warszawa.html"
+      ],
+      "gus_price_release": "https://publikacje.new.stat.gov.pl/sites/default/files/2026-12/obrot_nieruchomosciami_w_warszawie_w_2025_ang.pdf"
+    },
+    {
+      "primary": 16979,
+      "secondary": 14945,
+      "price_weighted_by_area": 16207.77703090508,
+      "candidate_standard_sales": 31236,
+      "year": 2025,
+      "reported_gus_primary": 15925,
+      "reported_gus_secondary": 15976,
+      "reported_gus_free_market_price_per_m2": 16224,
+      "combined_count_ratio_pct": 100.07,
+      "interpretation": "GUS counts concern market sales and a reporting cutoff; local archive contains raw market-coded residential records. Counts are not identical eligibility populations.",
+      "bdl_metadata": "https://bdl.stat.gov.pl/bdl/dane/podgrup/temat/48/597/3783",
+      "bdl_counts_reported_by": [
+        "https://www.royalproperty.com.pl/blog/ceny-transakcyjne-mieszkan-warszawa-2025-gus-bdl-wynagrodzenia-liczba-transakcji-kupujacy-premium-2026/",
+        "https://handshake.pl/rynek-w-liczbach/warszawa.html"
+      ],
+      "gus_price_release": "https://publikacje.new.stat.gov.pl/sites/default/files/2026-12/obrot_nieruchomosciami_w_warszawie_w_2025_ang.pdf"
+    }
+  ],
+  "rcn_wfs": {
+    "stored_changes": 1769,
+    "identifiable_additions": 1301,
+    "additional_primary": 880,
+    "additional_secondary": 421,
+    "additional_usable_basic": 1298,
+    "latest_deed_date": "2026-11-03",
+    "incomplete_join_keys": 0
+  },
+  "rcn_source_freshness": {
+    "source": "National Geoportal RCN WFS",
+    "source_url": "https://mapy.geoportal.gov.pl/wss/service/rcn",
+    "municipal_error": "ConnectTimeout: HTTPSConnectionPool(host='wms2.um.warszawa.pl', port=443): Max retries exceeded with url: /geoserver/rcn/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=rcn%3Alokale&count=500&outputFormat=application%2Fjson&srsName=EPSG%3A4326&CQL_FILTER=LOK_FUNKCJA+%3D+%27mieszkalna%27+AND+TRAN_WERSJA_ID+%3E%3D+%272026-12-10T00%3A00%3A00%27&sortBy=TRAN_WERSJA_ID+A%2CTRAN_LOKALNY_ID_IIP+A%2CLOK_ID_LOKALU+A&propertyName=SHAPE%2CLOK_ID_LOKALU%2CLOK_LICZBA_IZB%2CLOK_NR_KOND%2CLOK_POW_UZYT%2CLOK_CENA_BRUTTO%2CNIER_RODZAJ%2CNIER_PRAWO%2CNIER_UDZIAL%2CNIER_CENA_BRUTTO%2CTRAN_LOKALNY_ID_IIP%2CTRAN_WERSJA_ID%2CTRAN_RODZAJ_TRANS%2CTRAN_RODZAJ_RYNKU%2CTRAN_CENA_BRUTTO%2CDOK_DATA%2CLOK_ADRES%2CTERYT&startIndex=0 (Caused by ConnectTimeoutError(<HTTPSConnection(host='wms2.um.warszawa.pl', port=443) at 0x7f5d5c1c1f90>, 'Connection to wms2.um.warszawa.pl timed out. (connect timeout=15)'))",
+    "provider_latest_version": "2026-11-10T09:12:48Z",
+    "checked_date": "2026-12-20",
+    "requested_from": "2026-12-10",
+    "downloaded_rows": 0,
+    "stored_changes": 1769,
+    "overlap_with_archive": 468,
+    "additional_identifiable_records": 1301,
+    "market_counts": {
+      "primary": 1133,
+      "secondary": 636
+    },
+    "latest_source_version": "2026-12-17T10:02:56"
+  },
+  "benchmarks": {
+    "cbre_2026_q3": {
+      "as_of": "2026-09-30",
+      "reported_active_units": 16883,
+      "source": "https://www.cbre.pl/insights/figures/warsaw-and-poland-living-figures-q3-2026",
+      "interpretation": "Independent market estimate; count ratio only, no verified listing-level intersection.",
+      "identifiable_count_ratio_pct": 44.69,
+      "identifiable_plus_unidentified_candidate_count_ratio_pct": 83.88
+    },
+    "obrotomierz_2026_12_13": {
+      "as_of": "2026-12-13",
+      "reported_active_units": 16837,
+      "source": "https://obrotomierz.pl/dane/ceny-mieszkan/",
+      "interpretation": "Same public source family; count comparison only.",
+      "identifiable_count_ratio_pct": 92.07,
+      "identifiable_plus_unidentified_candidate_count_ratio_pct": 92.07
+    }
+  }
+}
