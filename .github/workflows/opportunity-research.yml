@@ -1,0 +1,65 @@
+name: Weekly opportunity screening research
+on:
+  push:
+    branches: [weekly-intelligence]
+    paths:
+      - 'ANALYTICS/opportunity*.py'
+      - 'NOTEBOOKS/07_Opportunity_Screen.ipynb'
+      - '.github/workflows/opportunity-research.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: weekly-opportunity-research
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      WEEKLY_DUCKDB_MEMORY: 6GB
+      OPPORTUNITY_RESULTS: ${{ github.workspace }}/generated-research/opportunities
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install research environment
+        run: pip install -r ANALYTICS/requirements.txt -r ANALYTICS/requirements-valuation.txt 'nbformat>=5,<6' 'nbclient>=0.10,<1' 'ipykernel>=6,<7'
+      - name: Retrieve validated data foundation
+        id: foundation
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: weekly-data-foundation-2026-12-20
+          path: generated-data
+          run-id: 50638991822
+          github-token: ${{ github.token }}
+      - uses: actions/checkout@v4
+        if: steps.foundation.outcome != 'success'
+        with:
+          ref: 399ae1ed70a42d4d851a9fcbce94971aee2c3bfe
+          path: market-data
+      - name: Rebuild pinned data foundation if artifact expired
+        if: steps.foundation.outcome != 'success'
+        run: python -m ANALYTICS.prepare_data --data market-data --out generated-data --as-of 2026-12-20
+      - name: Validate opportunity ranking and generate shortlist
+        run: python -m ANALYTICS.opportunity_research --data generated-data --model MODEL/weekly_valuation/valuation_model.joblib --out generated-research/opportunities --as-of 2026-12-20
+      - name: Execute evidence notebook
+        run: python -m ANALYTICS.execute_notebook NOTEBOOKS/07_Opportunity_Screen.ipynb
+      - name: Preserve opportunity evidence
+        run: |
+          mkdir -p docs/evidence/opportunities
+          cp generated-research/opportunities/*.csv generated-research/opportunities/*.json docs/evidence/opportunities/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/evidence/opportunities NOTEBOOKS/07_Opportunity_Screen.ipynb
+          git commit -m "Record opportunity ranking evidence $GITHUB_RUN_ID"
+          git push origin HEAD:weekly-intelligence
+      - name: Upload experiment evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opportunity-research-2026-12-20
+          path: generated-research/opportunities/
+          retention-days: 7
