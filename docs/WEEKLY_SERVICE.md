@@ -64,3 +64,8 @@ Serve the generated `site/` folder with a static HTTP server (`python -m http.se
 
 Presentation-only corrections can be rendered from an archived immutable report JSON without replacing the source-data vintage; the presentation revision is recorded alongside it.
 
+
+## First published release — 20 December 2026
+
+The complete cloud run [50659245550](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/actions/runs/50659245550) rebuilt the source foundation, ran the integrated model service, preserved the weekly archive, and deployed GitHub Pages successfully. It reports 15,233 observed units, 14,248 matched units, index 102.218, +0.039% weekly matched change, 12,983 geographic plus 1,437 district-only estimates (14,420 total), 73 below-point-estimate units and 2,093 peer comparisons. No conservative priority candidate was manufactured. The site provides 13 diversified watchlist comparisons and 20 diversified peer comparisons, with 15,194 research-only repricing probabilities retained outside the page. A responsive browser verification confirmed that the 800,000 PLN / 40–80 m² search returns 27 matching watchlist observations and seven diversified comparisons; the CSV exported successfully. The filter reset presentation fix was deployed by [run 50659909800](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/actions/runs/50659909800), which verified idempotent rebuilding of the existing vintage without recomputing or overwriting its data. On repeated weekly runs the original report data stays unchanged.
+
