@@ -246,7 +246,9 @@ def main():
             (SELECT count(DISTINCT resolved_district) FROM current_units) AS districts_represented,
             (SELECT count(DISTINCT developer_key) FROM current_units) AS developer_keys,
             (SELECT count(*) FROM (SELECT DISTINCT dataset_id,st,bn,project,area_m2,price_pln,price_per_m2 FROM recent WHERE unit_key IS NULL)) AS distinct_unidentified_candidate_rows,
-            (SELECT count(*) FROM (SELECT unit_key FROM recent WHERE unit_key IS NOT NULL GROUP BY unit_key HAVING count(DISTINCT price_per_m2)>1)) AS unit_keys_with_conflicting_prices,
+            (SELECT count(*) FROM (SELECT unit_key FROM recent WHERE unit_key IS NOT NULL GROUP BY unit_key HAVING count(DISTINCT price_per_m2)>1)) AS unit_keys_with_multiple_reported_prices,
+            (SELECT count(*) FROM (SELECT unit_key FROM (SELECT *, CASE WHEN effective_date<=snapshot_date THEN effective_date END AS valid_effective FROM recent WHERE unit_key IS NOT NULL
+                 QUALIFY valid_effective IS NOT DISTINCT FROM max(valid_effective) OVER (PARTITION BY unit_key)) GROUP BY unit_key HAVING count(DISTINCT price_per_m2)>1 AND (max(price_per_m2)-min(price_per_m2))/max(price_per_m2)>0.02)) AS latest_effective_price_conflict_over_2pct,
             (SELECT count(*) FROM current_units WHERE relative_price_difference>0.02) AS identifiable_price_disagreement_over_2pct,
             (SELECT count(*) FROM current_units WHERE relative_price_difference IS NOT NULL) AS identifiable_cross_price_checks,
             (SELECT count(*) FROM current_units WHERE area_derived) AS identifiable_derived_area,
@@ -277,6 +279,24 @@ def main():
         count(*)-count(DISTINCT transaction_id||'|'||property_id||'|'||unit_id) AS duplicate_composite_keys
       FROM rcn_archive
     """)
+    summary['rcn_gus_comparison'] = []
+    gus = {2024: (8712,15683,15849),2025: (15925,15976,16224)}
+    for year, (primary_benchmark,secondary_benchmark,price_benchmark) in gus.items():
+        local = one(db,f"""
+          SELECT count(*) FILTER(usable_basic AND market='primary') AS primary,
+                 count(*) FILTER(usable_basic AND market='secondary') AS secondary,
+                 sum(price_pln) FILTER(usable_basic)/sum(area_m2) FILTER(usable_basic) AS price_weighted_by_area,
+                 count(*) FILTER(candidate_standard_sale) AS candidate_standard_sales
+          FROM rcn_archive WHERE year={year}
+        """)
+        local.update(year=year,reported_gus_primary=primary_benchmark,reported_gus_secondary=secondary_benchmark,
+                     reported_gus_free_market_price_per_m2=price_benchmark,
+                     combined_count_ratio_pct=round(100*(local['primary']+local['secondary'])/(primary_benchmark+secondary_benchmark),2),
+                     interpretation='GUS counts concern market sales and a reporting cutoff; local archive contains raw market-coded residential records. Counts are not identical eligibility populations.',
+                     bdl_metadata='https://bdl.stat.gov.pl/bdl/dane/podgrup/temat/48/597/3783',
+                     bdl_counts_reported_by=['https://www.royalproperty.com.pl/blog/ceny-transakcyjne-mieszkan-warszawa-2025-gus-bdl-wynagrodzenia-liczba-transakcji-kupujacy-premium-2026/', 'https://handshake.pl/rynek-w-liczbach/warszawa.html'],
+                     gus_price_release='https://publikacje.new.stat.gov.pl/sites/default/files/2026-12/obrot_nieruchomosciami_w_warszawie_w_2025_ang.pdf')
+        summary['rcn_gus_comparison'].append(local)
     wfs = data/'rcn/wfs/changes.parquet'
     if wfs.exists():
         db.execute(f"CREATE TEMP VIEW wfs AS SELECT * FROM read_parquet({sql_path(wfs)})")
