@@ -73,7 +73,12 @@ def refresh_catalog(catalog, data):
     for path in (data/'asking/resources').glob('*.parquet'):
         record = pd.read_parquet(path, columns=['dataset_id', 'warsaw_rows'])
         confirmed.update(record.loc[record.warsaw_rows.gt(0),'dataset_id'].astype(str))
-    since = (date.today() - timedelta(days=4)).isoformat()
+    since_date = date.today() - timedelta(days=4)
+    marker = data/'last_daily_check.json'
+    if marker.exists():
+        last_success = date.fromisoformat(json.loads(marker.read_text(encoding='utf-8'))['date'])
+        since_date = min(since_date, last_success - timedelta(days=2))
+    since = since_date.isoformat()
     found = []
     for page in pages(f'{API}/resources?created[gte]={since}&sort=id&per_page=100'):
         for item in page['data']:
