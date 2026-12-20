@@ -48,3 +48,26 @@ The original model's target `SquareMeterPrice` appeared among predictors. New va
 ## Validation checks
 
 The preparation verifies unique transaction and unit-week identities, non-expanding geographic joins, valid source ages, no future effective or snapshot dates, non-empty modeling populations, geographic feature coverage, strict/broad eligibility, and source reconciliation. The evidence notebook reads the same manifest and datasets, reproduces selected counts with SQL and examines the original analytical population. Each later experiment retains its cohort, split, predictors, model configuration, and results so the performance can be independently checked.
+
+## Measured baseline — cutoff 20 December 2026
+
+The complete data build and notebook execution succeeded in [GitHub Actions run 50638991822](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/actions/runs/50638991822). See the [executed analytical notebook](../NOTEBOOKS/01_Weekly_Data_Foundation.ipynb), [data foundation manifest](evidence/data_foundation_manifest.json) and [feature contract](evidence/feature_contract.json). The generated artifacts were also downloaded and their SHA-256 checksums independently verified against the manifest. The same pinned input can rebuild the dataset after the workflow artifact expires.
+
+| Measured population | Records |
+| --- | ---: |
+| Reconciled residential transaction / unit records | 393,393 |
+| Basic eligible transactions | 393,008 |
+| Broad candidate transactions | 389,348 |
+| Strict candidate transactions | 199,794 |
+| Distinct identified unit-week observations | 500,729 |
+| Distinct unit identities across weekly observations | 36,851 |
+| Calendar weeks / weeks with identifiable candidates | 73 / 70 |
+| Latest week identifiable candidate units | 15,233 |
+| Latest week candidates with resolved district | 14,426 |
+| Latest week candidates with usable spatial inputs | 13,098 |
+
+Five matched WFS records carried price revisions (difference greater than PLN 1). The broad cohort is materially larger than the strict cohort because many older archives have incomplete sale terms. We will compare both eligibility choices in the valuation experiment and report trade-offs in quantity, geographic coverage and validation error. Strict candidate deeds contain spatial features for 97,122 records (48.6%); 13,098 of the latest 15,233 developer candidates contain spatial inputs (86.0%). This distribution difference informs district-only benchmarks and separate geographic-feature ablations. The latest candidate panel includes 15,091 derived areas and no explicit availability, room-count or floor values. The physical-area inference is useful for price comparison, but its uncertainty and dependence on source price fields require careful treatment in later analysis.
+
+The calibrated center based on 8,727 distinct 2023 coordinate/distance pairs is 52.231713° N, 21.003558° E. On 12,821 distinct 2024 holdout pairs, the mean absolute distance reconstruction error is approximately 2.5 metres. This validates the geometric reference for the original distance field. All five original infrastructure layers are reused as documented static proximity descriptors.
+
+The largest rise in identified weekly candidate counts occurs in the week ending 8 November 2026, with 4,504 additional identified units and 6,741 fewer unidentified candidate rows. The simultaneous identity-coverage shift must be controlled when constructing a comparable price index. In the latest weekly snapshot, 23 unit identities have conflicting latest effective prices over the 2% spread threshold; review or exclude these from a customer shortlist until consistency rules are applied. The validated panel contains zero duplicate unit-week keys, zero out-of-window source ages, zero future source dates and zero future effective dates.
