@@ -14,3 +14,7 @@ The `market-data` branch is the durable data store. Its initial December 2026 ca
 The official sources are [dane.gov.pl](https://dane.gov.pl/) and the [Warsaw RCN archives](https://architektura.um.warszawa.pl/udostepniane-dane-rcn1). The daily job inspects recent catalog additions and the city's archive links. Failed downloads and parse errors are recorded and may retry up to three times. Coverage depends on source publication and successful parsing. Backfilled source dates come from catalog metadata, while the batch filename records retrieval time. Future-dated source records are retained for audit and excluded from the observed coverage window. External developer URLs may be mutable; repeated URLs and hashes are preserved so consumers can identify uncertain historical snapshots. A removed offer does not prove a sale; RCN deed dates do not represent daily reporting dates.
 
 Run manually via Actions → Warsaw market data → Run workflow, with `daily` or `backfill`.
+
+## Coverage and quality audit
+
+After the historical queue is empty, the workflow runs `audit_market.py` and saves the measured coverage and quality results to `market-data/audit/`. The report distinguishes source resource completeness, stored document rows, reconstructed date observations, identifiable unit candidates, market comparison counts, and deed records. It records source freshness, invalid dates, quality exclusions, duplicate-content ratios, missing fields, district resolution, price consistency, and external URL mutability risk.
