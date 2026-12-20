@@ -6,7 +6,7 @@
 
 - [Predeclared protocol](VALUATION_PROTOCOL.md), [executed valuation notebook](../NOTEBOOKS/03_Valuation_Experiments.ipynb), [development results](evidence/valuation/development.csv), [holdout diagnostics](evidence/valuation/holdout_metrics.csv), [manifest](evidence/valuation/manifest.json).
 - [Training code](../ANALYTICS/valuation_research.py), [model implementation](../ANALYTICS/valuation_model.py), [frozen model](../MODEL/weekly_valuation/valuation_model.joblib), [scoring entry point](../ANALYTICS/score_valuation.py), [workflow](../.github/workflows/valuation-research.yml).
-- The first complete execution was [GitHub Actions run 50647013514](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/actions/runs/50647013514). The manifest identifies the exact execution revision and hashes. The workflow retains complete predictions and the weekly scoring file as an Actions artifact. The compact notebook and evidence are retained in Git.
+- The first complete execution was [GitHub Actions run 50647013514](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/actions/runs/50647013514). The final scoring eligibility and asking-price invariance checks passed in [GitHub Actions run 50647541778](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/actions/runs/50647541778). The manifest identifies the exact execution revision and hashes. The workflow retains complete predictions and the weekly scoring file as an Actions artifact. The compact notebook and evidence are retained in Git.
 
 ## Model selection
 
@@ -80,3 +80,4 @@ python -m ANALYTICS.score_valuation --model MODEL/weekly_valuation/valuation_mod
 ```
 
 The model is frozen prior to later weekly product integration. Weekly scoring and retraining have separate schedules; a newer data revision can be scored with this bundle while its age is reported. Any retraining requires rolling validation and an updated model manifest.
+
