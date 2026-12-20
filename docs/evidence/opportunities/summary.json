@@ -1,0 +1,23 @@
+{
+  "as_of": "2026-12-20",
+  "source_revision": "399ae1ed70a42d4d851a9fcbce94971aee2c3bfe",
+  "code_revision": "6ee93b7b42bc0ef6e7421062f3ebfeb013d24e7a",
+  "valuation_model_sha256": "e4d5276d625d18eb6ecd1aa4a5df7f085d36452ed668738b1d1441007ca8820f",
+  "observed_candidates": 15233,
+  "eligible_priority": 12957,
+  "tier_counts": {
+    "excluded": 39,
+    "market_comparison": 12884,
+    "unavailable_valuation": 798,
+    "verify_first": 1439,
+    "watchlist": 73
+  },
+  "shortlist_count": 0,
+  "watchlist_count": 14,
+  "watchlist_developers": 7,
+  "watchlist_districts": 6,
+  "shortlist_developers": 0,
+  "shortlist_districts": 0,
+  "synthetic_research_only": true,
+  "availability_unverified": true
+}
