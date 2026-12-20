@@ -294,7 +294,8 @@ def main():
     ledger = pd.concat([pd.read_parquet(f) for f in (data/'asking/resources').glob('*.parquet')],ignore_index=True)
     ledger = ledger.sort_values('attempt').drop_duplicates('resource_id',keep='last')
     warsaw = ledger[ledger.warsaw_rows.gt(0)]
-    status = dict(run_id=run_id, mode=args.mode, catalog_resources=len(catalog), attempted_resources=len(ledger), unattempted_resources=int((~catalog.resource_id.isin(ledger.resource_id)).sum()), status_counts=ledger.status.value_counts().to_dict(), warsaw_resources=len(warsaw), warsaw_datasets=int(warsaw.dataset_id.nunique()), first_observed=str(warsaw.date.min()), last_observed=str(warsaw.date.max()), more=bool(more), rcn_status=rcn_status, archive_status=archive_status, wfs_status=wfs_status, catalog_status=catalog_status)
+    dated = warsaw[warsaw.date.le(today)]
+    status = dict(run_id=run_id, mode=args.mode, catalog_resources=len(catalog), attempted_resources=len(ledger), unattempted_resources=int((~catalog.resource_id.isin(ledger.resource_id)).sum()), status_counts=ledger.status.value_counts().to_dict(), warsaw_resources=len(warsaw), warsaw_datasets=int(warsaw.dataset_id.nunique()), first_observed=str(dated.date.min()), last_observed=str(dated.date.max()), future_dated_resources=int(warsaw.date.gt(today).sum()), more=bool(more), rcn_status=rcn_status, archive_status=archive_status, wfs_status=wfs_status, catalog_status=catalog_status)
     (data/'last_run.json').write_text(json.dumps(status,indent=2),encoding='utf-8')
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'],'a') as out: print(f'more={str(bool(more)).lower()}',file=out); print(f'rcn_status={rcn_status}',file=out); print(f'catalog_status={catalog_status}',file=out)
