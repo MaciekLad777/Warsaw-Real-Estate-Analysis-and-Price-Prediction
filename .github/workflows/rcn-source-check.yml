@@ -8,7 +8,11 @@ permissions:
   contents: read
 jobs:
   diagnose:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 5
     steps:
       - uses: actions/setup-python@v5
@@ -16,6 +20,7 @@ jobs:
           python-version: '3.11'
       - run: pip install requests
       - name: Check municipal source
+        shell: bash
         run: |
           python - <<'PY'
           import requests,re,html
