@@ -204,7 +204,14 @@ def update_rcn(data):
             continue
         name = match.group(1).replace('_','-')
         prior = next((r for r in manifest if r['name']==name), None)
-        if prior and prior['url']==url:
+        with session() as s:
+            header = s.head(url, timeout=(15,60), allow_redirects=True)
+            header.raise_for_status()
+        modified = header.headers.get('Last-Modified')
+        length = header.headers.get('Content-Length')
+        etag = header.headers.get('ETag')
+        if prior and prior['url']==url and (not length or int(length)==prior['bytes']) and (not prior.get('last_modified') or modified==prior['last_modified']) and (not prior.get('etag') or etag==prior['etag']):
+            prior.update(last_modified=modified,etag=etag)
             continue
         with tempfile.TemporaryDirectory() as temp:
             archive = Path(temp)/f'{name}.zip'
@@ -221,7 +228,7 @@ def update_rcn(data):
                 enrich_rcn(target, data)
                 target.replace(data/f'rcn/{name}.parquet')
             manifest = [r for r in manifest if r['name']!=name]
-            manifest.append(dict(name=name,url=url,bytes=archive.stat().st_size,sha256=digest))
+            manifest.append(dict(name=name,url=url,bytes=archive.stat().st_size,sha256=digest,last_modified=modified,etag=etag))
             manifest_path.write_text(json.dumps(sorted(manifest,key=lambda x:x['name']),indent=2),encoding='utf-8')
     manifest_path.write_text(json.dumps(sorted(manifest,key=lambda x:x['name']),indent=2),encoding='utf-8')
 
