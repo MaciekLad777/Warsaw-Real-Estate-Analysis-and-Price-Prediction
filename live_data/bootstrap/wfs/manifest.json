@@ -1,0 +1,15 @@
+{
+  "source": "https://wms2.um.warszawa.pl/geoserver/rcn/wfs",
+  "checked_date": "2026-12-20",
+  "requested_from": "2026-11-25",
+  "matched": 1769,
+  "downloaded_rows": 1769,
+  "stored_changes": 1769,
+  "overlap_with_archive": 468,
+  "additional_identifiable_records": 1301,
+  "market_counts": {
+    "primary": 1133,
+    "secondary": 636
+  },
+  "latest_source_version": "2026-12-17T10:02:56"
+}

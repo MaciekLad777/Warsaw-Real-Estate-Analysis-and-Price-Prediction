@@ -22,6 +22,7 @@ from urllib3.util.retry import Retry
 
 from parse_primary import read, normalize
 from parse_rcn import parse_archive
+from wfs_rcn import update_wfs
 
 API = 'https://api.dane.gov.pl'
 RCN_PAGE = 'https://architektura.um.warszawa.pl/udostepniane-dane-rcn1'
@@ -272,19 +273,28 @@ def main():
     run_id = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%f')
     more = process_batch(data,catalog,args.batch_size,run_id)
     rcn_status = 'not_checked'
+    archive_status = 'not_checked'
+    wfs_status = 'not_checked'
     if daily_due:
         try:
             update_rcn(data)
-            rcn_status = 'checked'
+            archive_status = 'checked'
         except Exception as exc:
-            rcn_status = 'failed'
-            print(f'::error::RCN update failed: {type(exc).__name__}: {exc}', flush=True)
+            archive_status = 'unavailable'
+            print(f'::warning::RCN ZIP check unavailable: {type(exc).__name__}: {exc}', flush=True)
+        try:
+            update_wfs(data, get)
+            wfs_status = 'checked'
+        except Exception as exc:
+            wfs_status = 'failed'
+            print(f'::error::RCN WFS failed: {type(exc).__name__}: {exc}', flush=True)
+        rcn_status = 'checked' if wfs_status == 'checked' else 'failed'
     if daily_due and catalog_status == 'checked' and rcn_status == 'checked':
         daily_marker.write_text(json.dumps({'date':today,'catalog':catalog_status,'rcn':rcn_status}),encoding='utf-8')
     ledger = pd.concat([pd.read_parquet(f) for f in (data/'asking/resources').glob('*.parquet')],ignore_index=True)
     ledger = ledger.sort_values('attempt').drop_duplicates('resource_id',keep='last')
     warsaw = ledger[ledger.warsaw_rows.gt(0)]
-    status = dict(run_id=run_id, mode=args.mode, catalog_resources=len(catalog), attempted_resources=len(ledger), unattempted_resources=int((~catalog.resource_id.isin(ledger.resource_id)).sum()), status_counts=ledger.status.value_counts().to_dict(), warsaw_resources=len(warsaw), warsaw_datasets=int(warsaw.dataset_id.nunique()), first_observed=str(warsaw.date.min()), last_observed=str(warsaw.date.max()), more=bool(more), rcn_status=rcn_status, catalog_status=catalog_status)
+    status = dict(run_id=run_id, mode=args.mode, catalog_resources=len(catalog), attempted_resources=len(ledger), unattempted_resources=int((~catalog.resource_id.isin(ledger.resource_id)).sum()), status_counts=ledger.status.value_counts().to_dict(), warsaw_resources=len(warsaw), warsaw_datasets=int(warsaw.dataset_id.nunique()), first_observed=str(warsaw.date.min()), last_observed=str(warsaw.date.max()), more=bool(more), rcn_status=rcn_status, archive_status=archive_status, wfs_status=wfs_status, catalog_status=catalog_status)
     (data/'last_run.json').write_text(json.dumps(status,indent=2),encoding='utf-8')
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'],'a') as out: print(f'more={str(bool(more)).lower()}',file=out); print(f'rcn_status={rcn_status}',file=out); print(f'catalog_status={catalog_status}',file=out)
