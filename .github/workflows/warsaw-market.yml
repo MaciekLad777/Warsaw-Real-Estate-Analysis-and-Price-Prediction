@@ -47,6 +47,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add asking rcn last_run.json
+          if [ -f last_daily_check.json ]; then git add last_daily_check.json; fi
           if ! git diff --cached --quiet; then
             git commit -m "Market data checkpoint $GITHUB_RUN_ID"
             git push origin HEAD:market-data
@@ -56,6 +57,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run warsaw-market.yml --ref main -f mode=backfill
-      - name: Surface RCN source failure
-        if: steps.ingest.outputs.rcn_status == 'failed'
+      - name: Surface upstream source failure
+        if: steps.ingest.outputs.rcn_status == 'failed' || steps.ingest.outputs.catalog_status == 'failed'
         run: exit 1
