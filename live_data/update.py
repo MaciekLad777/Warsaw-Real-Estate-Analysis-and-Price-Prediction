@@ -1,0 +1,236 @@
+"""Incremental Warsaw market ingestion. The data branch is the durable checkpoint."""
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, timedelta, datetime, timezone
+from pathlib import Path
+from urllib.parse import urljoin
+
+import pandas as pd
+import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+from parse_primary import read, normalize
+from parse_rcn import parse_archive
+
+API = 'https://api.dane.gov.pl'
+RCN_PAGE = 'https://architektura.um.warszawa.pl/udostepniane-dane-rcn1'
+
+
+def session():
+    s = requests.Session()
+    s.mount('https://', HTTPAdapter(max_retries=Retry(total=2, backoff_factor=2, status_forcelist=[429, 500, 502, 503, 504])))
+    s.headers['User-Agent'] = 'WarsawMarketMonitor/1.0 (public data research)'
+    return s
+
+
+def get(url):
+    with session() as s:
+        response = s.get(url, timeout=(15, 60))
+        response.raise_for_status()
+        return response.content
+
+
+def pages(url):
+    while url:
+        page = json.loads(get(url))
+        yield page
+        url = page.get('links', {}).get('next')
+        time.sleep(0.25)
+
+
+def resource(item, dataset_id=None):
+    a = item['attributes']
+    relationship = item.get('relationships', {}).get('dataset', {}).get('data') or {}
+    dataset_id = dataset_id or relationship.get('id') or a.get('dataset_id')
+    if not dataset_id:
+        return None
+    return dict(dataset_id=str(dataset_id), resource_id=str(item['id']), date=a.get('data_date') or (a.get('created') or '')[:10], date_field='data_date' if a.get('data_date') else 'created', format=a.get('format'), title=a.get('title'), file_size=a.get('file_size'), url=a.get('file_url') or a.get('download_url') or a.get('link'), download_url=a.get('download_url'), link=a.get('link'))
+
+
+def refresh_catalog(catalog):
+    # Known sources are refreshed individually; new national price-list resources are
+    # inspected by actual investment city during normalization.
+    known = set(catalog.dataset_id)
+    since = (date.today() - timedelta(days=4)).isoformat()
+    found = []
+    for page in pages(f'{API}/resources?created[gte]={since}&sort=id&per_page=100'):
+        for item in page['data']:
+            r = resource(item)
+            regions = item['attributes'].get('regions') or []
+            in_warsaw = any('warszaw' in str(region.get('name', '')).lower() for region in regions)
+            if r and (r['dataset_id'] in known or ((in_warsaw or not regions) and re.search(r'cen[ay]|cennik|deweloper|mieszka|inwestyc|nieruchomo', str(r['title']), re.I))):
+                found.append(r)
+    if found:
+        catalog = pd.concat([catalog, pd.DataFrame(found)], ignore_index=True).drop_duplicates('resource_id', keep='last')
+    print(f'Catalog refresh: {len(found)} candidate resources', flush=True)
+    return catalog
+
+
+def fetch(r):
+    result = {k: r[k] for k in ('dataset_id', 'resource_id', 'date')}
+    result.update(sha256=None, status='failed', source_rows=0, warsaw_rows=0, attempt=int(r['attempt']))
+    for url in dict.fromkeys(r.get(k) for k in ('url', 'download_url', 'link')):
+        if isinstance(url, str) and url.startswith(('https://', 'http://')):
+            try:
+                body = get(url)
+                if body:
+                    sha = hashlib.sha256(body).hexdigest()
+                    result['sha256'] = sha
+                    return result, body
+            except (requests.RequestException, ValueError):
+                continue
+    return result, None
+
+
+def process_batch(data, catalog, count, run_id, daily):
+    ledgers = sorted((data/'asking/resources').glob('*.parquet'))
+    ledger = pd.concat([pd.read_parquet(f) for f in ledgers], ignore_index=True)
+    ledger['resource_id'] = ledger.resource_id.astype(str)
+    ledger['dataset_id'] = ledger.dataset_id.astype(str)
+    ledger = ledger.sort_values('attempt').drop_duplicates('resource_id', keep='last')
+    # Content is only stored once per source and SHA; failed files remain retryable.
+    parsed = ledger[ledger.status.isin(['parsed', 'unsupported']) & ledger.sha256.notna()]
+    seen = {(r.dataset_id, r.sha256): (r.status, r.source_rows, r.warsaw_rows) for r in parsed.itertuples()}
+    merged = catalog.merge(ledger[['resource_id','status','attempt']], on='resource_id', how='left')
+    candidates = merged[(merged.status.isna() | ((merged.status.isin(['failed','error'])) & merged.attempt.lt(3))) & merged.url.notna()].copy()
+    candidates['attempt'] = candidates.attempt.fillna(0).astype(int) + 1
+    if daily:
+        candidates = candidates[candidates.date.ge((date.today()-timedelta(days=7)).isoformat())]
+    candidates = candidates.sort_values(['date','resource_id'], ascending=False)
+    batch = candidates.head(count)
+    print(f'Processing {len(batch)} of {len(candidates)} pending resources', flush=True)
+    records, values = [], []
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        for i, (result, body) in enumerate(pool.map(fetch, batch.to_dict('records')), 1):
+            key = (result['dataset_id'], result['sha256'])
+            if body is not None:
+                if key in seen:
+                    result['status'], result['source_rows'], result['warsaw_rows'] = seen[key]
+                else:
+                    try:
+                        frames = read(body)
+                        rows = []
+                        for frame in frames:
+                            normalized, _ = normalize(frame, result)
+                            rows.extend(normalized)
+                        result.update(status='parsed' if frames else 'unsupported', source_rows=sum(len(f) for f in frames), warsaw_rows=len(rows))
+                        if rows:
+                            frame = pd.DataFrame(rows).drop(columns=['resource_id','snapshot_date'])
+                            frame['developer_key'] = frame.pop('developer_tax_id').map(lambda x: hashlib.sha256(str(x).encode()).hexdigest() if pd.notna(x) else None)
+                            values.append(frame.drop_duplicates())
+                        seen[key] = (result['status'], result['source_rows'], result['warsaw_rows'])
+                    except Exception as exc:
+                        result['status'] = 'error'
+                        print(f"Parse failed for {result['resource_id']}: {type(exc).__name__}", flush=True)
+            records.append(result)
+            if i % 250 == 0:
+                print(f'{i}/{len(batch)} processed', flush=True)
+    if records:
+        pd.DataFrame(records).to_parquet(data/f'asking/resources/{run_id}.parquet', index=False)
+    if values:
+        # Enforce the seeded schema, including columns that happen to be all null.
+        seed = pd.read_parquet(data/'asking/content/seed.parquet')
+        result = pd.concat(values, ignore_index=True).reindex(columns=seed.columns)
+        for field in seed.select_dtypes(include='number').columns:
+            result[field] = pd.to_numeric(result[field], errors='coerce')
+        result.to_parquet(data/f'asking/content/{run_id}.parquet', index=False)
+    print(pd.Series([r['status'] for r in records]).value_counts().to_dict(), flush=True)
+    return len(candidates) > len(batch)
+
+
+def enrich_rcn(target, data):
+    from parse_primary import district
+    frame = pd.read_parquet(target)
+    features = json.loads((Path(__file__).parent/'warsaw_districts_prg.geojson').read_text(encoding='utf-8'))['features']
+    codes = {f['properties']['kod'][:6]: f['properties']['nazwaJednostki'].removesuffix(' - dzielnica') for f in features}
+    frame['district'] = frame.cadastral_id.str[:6].map(codes)
+    frame['district_source'] = frame.district.notna().map({True:'TERYT', False:'unknown'})
+    missing = frame.district.isna() & frame.longitude.notna() & frame.latitude.notna()
+    frame.loc[missing, 'district'] = [district(lon,lat) for lon,lat in zip(frame.loc[missing,'longitude'],frame.loc[missing,'latitude'])]
+    frame.loc[missing & frame.district.notna(),'district_source'] = 'PRG geometry'
+    old = pd.concat([pd.read_parquet(f,columns=['street','building','district']) for f in (data/'rcn').glob('*.parquet')],ignore_index=True)
+    address = pd.concat([old,frame[['street','building','district']]]).dropna().groupby(['street','building']).district.agg(['first','nunique'])
+    address = address[address['nunique']==1]['first']
+    missing = frame.district.isna()
+    resolved = frame.loc[missing,['street','building']].merge(address.rename('resolved'),on=['street','building'],how='left')
+    resolved.index = frame.index[missing]
+    matched = resolved.resolved.notna()
+    frame.loc[resolved.index[matched],'district'] = resolved.loc[matched,'resolved']
+    frame.loc[resolved.index[matched],'district_source'] = 'same address'
+    dt = pd.to_datetime(frame.deed_date,errors='coerce')
+    frame['valid_date'] = dt.between('2006-01-01',str(date.today()))
+    frame['year'] = dt.dt.year
+    frame['month'] = dt.dt.to_period('M').astype(str)
+    frame['price_per_m2'] = frame.price_pln/frame.area_m2
+    frame['usable_basic'] = frame.valid_date & frame.market.isin(['primary','secondary']) & frame.price_pln.gt(0) & frame.area_m2.gt(0)
+    frame['candidate_standard_sale'] = frame.usable_basic & frame.deal_type.isin(['','1']) & frame.share.isin(['','1/1']) & frame.price_per_m2.between(500,100000) & frame.area_m2.between(10,500)
+    frame.drop_duplicates(['transaction_id','property_id','unit_id']).to_parquet(target,index=False)
+
+
+def update_rcn(data):
+    manifest_path = data/'rcn/manifest.json'
+    manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+    html = get(RCN_PAGE).decode('utf-8', errors='replace')
+    import html as html_module
+    links = [urljoin(RCN_PAGE, html_module.unescape(x)) for x in re.findall(r'href=["\']([^"\']+\.zip/[^"\']+)["\']', html, re.I)]
+    if not links:
+        raise RuntimeError('No RCN archive links found')
+    for url in dict.fromkeys(links):
+        match = re.search(r'rciwn_(\d{4}(?:_\d{4})?)_wynik\.zip', url, re.I)
+        if not match:
+            continue
+        name = match.group(1).replace('_','-')
+        prior = next((r for r in manifest if r['name']==name), None)
+        if prior and prior['url']==url:
+            continue
+        with tempfile.TemporaryDirectory() as temp:
+            archive = Path(temp)/f'{name}.zip'
+            with session() as s, s.get(url, stream=True, timeout=(20,180)) as response:
+                response.raise_for_status()
+                with archive.open('wb') as out:
+                    for block in response.iter_content(chunk_size=1024*1024): out.write(block)
+            with archive.open('rb') as f: digest = hashlib.file_digest(f,'sha256').hexdigest()
+            if not prior or digest != prior['sha256']:
+                target = Path(temp)/f'{name}.parquet'
+                report = parse_archive(archive, target)
+                if not report['linked_rows']:
+                    raise RuntimeError(f'Empty RCN archive: {name}')
+                enrich_rcn(target, data)
+                target.replace(data/f'rcn/{name}.parquet')
+            manifest = [r for r in manifest if r['name']!=name]
+            manifest.append(dict(name=name,url=url,bytes=archive.stat().st_size,sha256=digest))
+    manifest_path.write_text(json.dumps(sorted(manifest,key=lambda x:x['name']),indent=2),encoding='utf-8')
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--data', type=Path, required=True)
+    parser.add_argument('--mode', choices=['daily','backfill'], required=True)
+    parser.add_argument('--batch-size', type=int, default=2500)
+    args = parser.parse_args()
+    data = args.data.resolve()
+    catalog_path = data/'asking/catalog.parquet'
+    catalog = pd.read_parquet(catalog_path)
+    if args.mode == 'daily':
+        catalog = refresh_catalog(catalog)
+        catalog.to_parquet(catalog_path,index=False)
+    run_id = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%f')
+    more = process_batch(data,catalog,args.batch_size,run_id,args.mode=='daily')
+    if args.mode == 'daily':
+        update_rcn(data)
+    status = dict(run_id=run_id, mode=args.mode, catalog_resources=len(catalog), more=bool(more))
+    (data/'last_run.json').write_text(json.dumps(status,indent=2),encoding='utf-8')
+    if os.environ.get('GITHUB_OUTPUT'):
+        with open(os.environ['GITHUB_OUTPUT'],'a') as out: print(f'more={str(bool(more)).lower()}',file=out)
+
+
+if __name__ == '__main__':
+    main()
