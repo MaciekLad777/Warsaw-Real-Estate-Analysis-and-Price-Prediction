@@ -17,7 +17,7 @@ from shapely.geometry import shape
 
 from ANALYTICS.geo_features import distance_features
 from ANALYTICS.price_driver_models import (BASE_NUMERIC, DISTANCE_FEATURES, Experiment, add_model_features,
-    evaluate, grouped_tree_shap, lasso_coefficients, make_pipeline, median_baseline, metric_values)
+    evaluate, grouped_tree_shap, lasso_coefficients, make_pipeline, median_baseline, metric_values, paired_mae_interval)
 
 ROOT = Path(__file__).resolve().parents[1]
 DATE_MIN, DATE_MAX = '2023-01-01', '2025-12-31'
@@ -120,13 +120,14 @@ def conditional_effects(df,out):
             effects.append(effect(fit,name,term,delta,label,f'Adjusted {market}',len(d)))
     rich=df[df.rooms.between(1,12)&df.floor.between(-2,50)].copy()
     n_groups=rich.building_cluster.nunique()
+    rich_base=smf.ols(formula,rich).fit(cov_type='cluster',cov_kwds={'groups':rich.building_cluster})
     fit=smf.ols(formula+' + rooms + floor',rich).fit(cov_type='cluster',cov_kwds={'groups':rich.building_cluster})
     for term,delta,label in [('rooms',1,'2 to 3 reported rooms, fixed area'),('floor',4,'ground floor to fourth floor')]:
         effects.append(effect(fit,term,term,delta,label,'Adjusted RCN amenities',len(rich)))
     table=pd.DataFrame(effects);save(out,'hedonic_effects',table)
     return table,{'observations':len(df),'building_clusters':df.building_cluster.nunique(),'r_squared':float(adjusted.rsquared),
                   'formula':formula,'covariance':'building-cluster robust standard errors','rich_observations':len(rich),
-                  'rich_r_squared':float(fit.rsquared)}
+                  'rich_baseline_r_squared_same_sample':float(rich_base.rsquared),'rich_r_squared':float(fit.rsquared)}
 
 
 def correlations_and_pca(df,train,out):
@@ -152,6 +153,12 @@ def rcn_experiments(df,out):
            Experiment('XGBoost + distances','xgboost',g,cat),Experiment('XGBoost + distances and coordinates','xgboost',g+('latitude','longitude'),cat)]
     metrics,models,predictions,tuning=evaluate(train,val,test,specs)
     save(out,'rcn_model_comparison',metrics);save(out,'rcn_lasso_alpha_search',tuning)
+    pairs=[('District-size median','XGBoost + distances and coordinates'),
+           ('XGBoost district-time','XGBoost + distances'),
+           ('XGBoost + distances','XGBoost + distances and coordinates'),
+           ('Lasso + distances','Lasso + distance PCA')]
+    paired=[{'baseline':base,'candidate':candidate,**paired_mae_interval(test.target_price_per_m2,predictions[base],predictions[candidate],test.building_cluster)} for base,candidate in pairs]
+    save(out,'rcn_paired_mae_comparison',pd.DataFrame(paired))
     coef=lasso_coefficients(*models['Lasso + distances']);save(out,'rcn_lasso_coefficients',coef)
     target_model='XGBoost + distances and coordinates'
     importance,sample,grouped,additivity=grouped_tree_shap(*models[target_model],test)
@@ -234,6 +241,11 @@ def legacy_experiments(df,out,rich_categories):
            Experiment('Legacy XGBoost core','xgboost',core,cat),Experiment('Legacy XGBoost rich','xgboost',rich,rich_cat)]
     metrics,models,predictions,tuning=evaluate(train,val,test,specs,include_market=False)
     save(out,'legacy_feature_ablation',metrics);save(out,'legacy_lasso_alpha_search',tuning)
+    # Rounded location pairs are an approximate legacy building cluster, since no official building key is available.
+    clusters=test.latitude.round(4).astype(str)+'|'+test.longitude.round(4).astype(str)
+    pairs=[('Legacy Lasso core','Legacy Lasso rich'),('Legacy XGBoost core','Legacy XGBoost rich')]
+    paired=[{'baseline':base,'candidate':candidate,**paired_mae_interval(test.target_price_per_m2,predictions[base],predictions[candidate],clusters)} for base,candidate in pairs]
+    save(out,'legacy_paired_mae_comparison',pd.DataFrame(paired))
     importance,sample,_,error=grouped_tree_shap(*models['Legacy XGBoost rich'],test)
     save(out,'legacy_shap_importance',importance);save(out,'legacy_lasso_coefficients',lasso_coefficients(*models['Legacy Lasso rich']))
     fields=list(rich)+list(rich_cat)

@@ -29,6 +29,10 @@ The input is the frozen Stage 1 data foundation at data revision `399ae1ed70a42d
 - **XGBoost and matched feature ablations.** Compare district/time/area inputs, the distance block and then coordinates on identical chronological data. Weighted trees capture interaction and threshold patterns; fixed modest hyperparameters prevent this exploratory stage from becoming a full optimization exercise. Trees cannot freely extrapolate a rising price level beyond learned time values; compare signed error as well as MAE, RMSE, median absolute percentage error and R².
 - **TreeSHAP.** Exact XGBoost contribution values are evaluated on a deterministic held-out sample of up to 2,500 observations and checked for additivity against log-price predictions. One-hot contributions are summed per original categorical feature before ranking mean absolute grouped contributions. SHAP describes the fitted prediction function, with correlated feature attribution dependent on the model, not an intervention effect.
 
+## Matched error uncertainty
+
+Following the initial exploratory comparison, we added a paired cluster bootstrap diagnostic for the pre-existing feature ablations. The held-out observations and fitted models are frozen; each replicate resamples building clusters and re-computes the observation-weighted difference in absolute error. We use 1,000 deterministic replicates and the central 95% interval. RCN uses the observed address/building key, while legacy asking-price data uses approximately building-level rounded coordinates as a cluster proxy. The intervals describe uncertainty of paired test errors given these fitted models and cluster definitions; they do not include every source of training or deployment uncertainty. They are a diagnostic and not a new test-set model-selection procedure.
+
 ## Integrity and interpretation
 
 The label is `target_price_per_m2`. Neither realized price, quoted price, nor the legacy calculated `SquareMeterPrice` is an input feature. Train-period preprocessing is used for validation and refitted only on permitted train+validation observations for the final 2025 test. Price and error comparisons use matching cohorts and explicit grain. The current model-feature contract is frozen from Stage 1; stage-2 exploratory experiments add time, size and distance transformations or analyze richer source-specific attributes, and save the exact split configuration. Current developer files lack reliable room/floor/availability fields and infer many apartment areas from published prices. Rich legacy features will inform future feature acquisition and source-specific modeling.
@@ -45,3 +49,9 @@ WEEKLY_MODEL_DATA=../weekly-model-data PRICE_DRIVERS_RESULTS=../price-drivers-re
 ```
 
 The analytical script records input hashes, source revisions, model results, dependency versions and compact evidence tables. The evidence notebook reproduces selected counts and displays inspected results. A GitHub-hosted research-validation workflow runs on the development branch, with a pinned data-foundation artifact and a reproducible build fallback. This stage compares exploratory estimators; production valuation training and uncertainty calibration remain the next stage.
+
+## Technical references
+
+- Scikit-learn, [data leakage and preprocessing pipelines](https://scikit-learn.org/stable/common_pitfalls.html#data-leakage).
+- XGBoost, [Booster prediction and SHAP feature contributions](https://xgboost.readthedocs.io/en/stable/python/python_api.html#xgboost.Booster.predict).
+- Statsmodels, [cluster-robust covariance](https://www.statsmodels.org/stable/generated/statsmodels.stats.sandwich_covariance.cov_cluster.html).

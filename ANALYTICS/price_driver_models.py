@@ -69,6 +69,29 @@ def metric_values(actual,predicted):
             'r2':r2_score(actual,predicted)}
 
 
+def paired_mae_interval(actual,baseline,candidate,clusters,replicates=1000):
+    """Paired cluster bootstrap of the held-out MAE difference, conditional on fitted models."""
+    actual=np.asarray(actual,dtype=float)
+    baseline_error=np.abs(actual-np.asarray(baseline,dtype=float))
+    candidate_error=np.abs(actual-np.asarray(candidate,dtype=float))
+    difference=candidate_error-baseline_error
+    index,unique=pd.factorize(clusters,sort=True)
+    if np.any(index<0):
+        raise ValueError('Bootstrap cluster keys must be present')
+    count=np.bincount(index)
+    delta=np.bincount(index,weights=difference)
+    rng=np.random.default_rng(SEED)
+    draws=np.empty(replicates)
+    for i in range(replicates):
+        selected=rng.integers(0,len(unique),size=len(unique))
+        draws[i]=delta[selected].sum()/count[selected].sum()
+    low,high=np.quantile(draws,[.025,.975])
+    return {'records':len(actual),'clusters':len(unique),'bootstrap_replicates':replicates,
+            'baseline_mae_pln_m2':float(baseline_error.mean()),'candidate_mae_pln_m2':float(candidate_error.mean()),
+            'candidate_minus_baseline_mae':float(difference.mean()),'ci_low_pln_m2':float(low),'ci_high_pln_m2':float(high),
+            'relative_mae_change_pct':float(100*difference.mean()/baseline_error.mean())}
+
+
 def median_baseline(train,evaluation,include_market=True):
     prediction = pd.Series(np.nan,index=evaluation.index,dtype=float)
     levels = [['district','market','size_band'],['district','market'],['district']] if include_market else [['district','size_band'],['district']]

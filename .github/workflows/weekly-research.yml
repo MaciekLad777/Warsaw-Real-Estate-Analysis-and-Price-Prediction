@@ -3,7 +3,11 @@ on:
   push:
     branches: [weekly-intelligence]
     paths:
-      - 'ANALYTICS/**'
+      - 'ANALYTICS/prepare_data.py'
+      - 'ANALYTICS/prepare_data.sql'
+      - 'ANALYTICS/geo_features.py'
+      - 'ANALYTICS/execute_notebook.py'
+      - 'ANALYTICS/requirements.txt'
       - 'NOTEBOOKS/01_Weekly_Data_Foundation.ipynb'
       - 'live_data/audit_market.py'
       - '.github/workflows/weekly-research.yml'
