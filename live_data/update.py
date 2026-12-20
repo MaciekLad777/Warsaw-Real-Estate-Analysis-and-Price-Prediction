@@ -250,6 +250,13 @@ def main():
     data = args.data.resolve()
     catalog_path = data/'asking/catalog.parquet'
     catalog = pd.read_parquet(catalog_path)
+    # Align previously committed partitions to the seed schema (all-null columns
+    # in an early batch must remain typed for dataset-wide Parquet readers).
+    content_dir = data/'asking/content'
+    schema = pq.read_schema(content_dir/'seed.parquet')
+    for path in content_dir.glob('*.parquet'):
+        if not pq.read_schema(path).equals(schema, check_metadata=False):
+            pq.write_table(pq.read_table(path).cast(schema), path)
     daily_marker = data/'last_daily_check.json'
     today = str(date.today())
     daily_due = args.mode == 'daily' or not daily_marker.exists() or json.loads(daily_marker.read_text(encoding='utf-8')).get('date') != today
