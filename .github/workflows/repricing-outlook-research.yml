@@ -1,0 +1,74 @@
+name: Weekly repricing and outlook research
+on:
+  push:
+    branches: [weekly-intelligence]
+    paths:
+      - 'ANALYTICS/repricing*.py'
+      - 'ANALYTICS/market_outlook.py'
+      - 'NOTEBOOKS/05_Price_Reduction.ipynb'
+      - 'NOTEBOOKS/06_Market_Outlook.ipynb'
+      - '.github/workflows/repricing-outlook-research.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: weekly-repricing-outlook-research
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      WEEKLY_DUCKDB_MEMORY: 6GB
+      STAGE5_RESULTS: ${{ github.workspace }}/generated-research/stage5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install research environment
+        run: pip install -r ANALYTICS/requirements.txt -r ANALYTICS/requirements-valuation.txt 'nbformat>=5,<6' 'nbclient>=0.10,<1' 'ipykernel>=6,<7'
+      - name: Retrieve validated data foundation
+        id: foundation
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: weekly-data-foundation-2026-12-20
+          path: generated-data
+          run-id: 50638991822
+          github-token: ${{ github.token }}
+      - uses: actions/checkout@v4
+        if: steps.foundation.outcome != 'success'
+        with:
+          ref: 399ae1ed70a42d4d851a9fcbce94971aee2c3bfe
+          path: market-data
+      - name: Rebuild pinned data foundation if artifact expired
+        if: steps.foundation.outcome != 'success'
+        run: python -m ANALYTICS.prepare_data --data market-data --out generated-data --as-of 2026-12-20
+      - name: Run repricing experiments
+        run: python -m ANALYTICS.repricing_research --data generated-data --index docs/evidence/market_index/weekly_offer_index.csv --out generated-research/stage5/repricing --as-of 2026-12-20
+      - name: Run market outlook experiments
+        run: python -m ANALYTICS.market_outlook --index docs/evidence/market_index/weekly_offer_index.csv --out generated-research/stage5/outlook
+      - name: Execute evidence notebooks
+        run: |
+          python -m ANALYTICS.execute_notebook NOTEBOOKS/05_Price_Reduction.ipynb
+          python -m ANALYTICS.execute_notebook NOTEBOOKS/06_Market_Outlook.ipynb
+      - name: Preserve research evidence
+        run: |
+          mkdir -p docs/evidence/repricing docs/evidence/outlook MODEL/weekly_repricing
+          cp generated-research/stage5/repricing/*.csv generated-research/stage5/repricing/*.json docs/evidence/repricing/
+          cp generated-research/stage5/outlook/*.csv generated-research/stage5/outlook/*.json docs/evidence/outlook/
+          cp generated-research/stage5/repricing/repricing_model.joblib MODEL/weekly_repricing/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/evidence/repricing docs/evidence/outlook NOTEBOOKS/05_Price_Reduction.ipynb NOTEBOOKS/06_Market_Outlook.ipynb
+          git add -f MODEL/weekly_repricing/repricing_model.joblib
+          git commit -m "Record repricing and outlook evidence $GITHUB_RUN_ID"
+          git push origin HEAD:weekly-intelligence
+      - name: Upload experiment evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repricing-outlook-research-2026-12-20
+          path: generated-research/stage5/
+          retention-days: 7
