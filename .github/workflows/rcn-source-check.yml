@@ -1,0 +1,37 @@
+name: RCN source health check
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/rcn-source-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests
+      - name: Check municipal source
+        run: |
+          python - <<'PY'
+          import requests,re,html
+          from urllib.parse import urljoin
+          url = 'https://architektura.um.warszawa.pl/udostepniane-dane-rcn1'
+          for agent in ['WarsawMarketMonitor/1.0 (public data research)', 'Mozilla/5.0 (compatible; WarsawMarketMonitor/1.0)']:
+              try:
+                  r=requests.get(url,headers={'User-Agent':agent},timeout=(15,35))
+                  print('GET',r.status_code,len(r.content),r.url,repr(r.text[:200]),flush=True)
+                  links=re.findall(r'href=["\']([^"\']+\.zip/[^"\']+)["\']',r.text,re.I)
+                  print('links',len(links),flush=True)
+                  if links:
+                      for link in links:
+                          try:
+                              h=requests.head(urljoin(url,html.unescape(link)),headers={'User-Agent':agent},allow_redirects=True,timeout=(15,35))
+                              print('HEAD',h.status_code,h.headers.get('Content-Length'),h.headers.get('Last-Modified'),flush=True)
+                          except Exception as e: print('HEAD error',repr(e),flush=True)
+              except Exception as e: print('GET error',repr(e),flush=True)
+          PY
