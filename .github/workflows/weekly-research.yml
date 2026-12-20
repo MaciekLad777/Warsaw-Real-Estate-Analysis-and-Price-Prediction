@@ -31,6 +31,7 @@ jobs:
       - name: Install research environment
         run: pip install -r ANALYTICS/requirements.txt 'nbformat>=5,<6' 'nbclient>=0.10,<1' 'ipykernel>=6,<7' 'matplotlib>=3.8,<4'
       - name: Build data foundation and validate cohort rules
+        id: prepare
         run: python -m ANALYTICS.prepare_data --data market-data --out generated-data --as-of 2026-12-20
       - name: Execute evidence notebook
         run: python -m ANALYTICS.execute_notebook NOTEBOOKS/01_Weekly_Data_Foundation.ipynb
@@ -47,6 +48,7 @@ jobs:
             git push origin HEAD:weekly-intelligence
           fi
       - name: Upload reusable modeling datasets
+        if: always() && steps.prepare.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: weekly-data-foundation-2026-12-20

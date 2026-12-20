@@ -4,7 +4,7 @@
 
 The `market-data` branch is the versioned fact source. Its archived deed records and official WFS changes have transaction semantics; developer resources are asking-price observations with catalog source dates. The original repository contains ten 2023–24 listing extracts, the processed listing sample, transport locations, shopping-centre polygons and the original notebooks. Their historical analysis and spatial feature definitions remain useful, while listed and realized sale prices require separate statistical populations.
 
-Run the preparation from the repository root with a local checkout of `market-data` and the explicit observation date:
+Run the preparation from the repository root with a local checkout of `market-data` and the explicit observation date. The initial validation workflow pins data revision `399ae1ed70a42d4d851a9fcbce94971aee2c3bfe`, runs the complete preparation and executes the notebook on a hosted runner. Its compact output is committed to this development branch; generated datasets are available as a short-retention workflow artifact and remain reproducible from the pinned input:
 
 ```bash
 python -m pip install -r ANALYTICS/requirements.txt
