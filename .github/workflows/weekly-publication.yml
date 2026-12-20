@@ -1,0 +1,114 @@
+name: Publish Warsaw weekly market intelligence
+on:
+  schedule:
+    - cron: '37 9 * * 1'
+  workflow_dispatch:
+    inputs:
+      as_of:
+        description: Sunday cutoff YYYY-MM-DD (blank = latest completed Sunday in Warsaw)
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: warsaw-weekly-publication
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      pages: read
+    env:
+      WEEKLY_DUCKDB_MEMORY: 6GB
+      REQUESTED_WEEK: ${{ inputs.as_of }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: weekly-intelligence
+          path: project
+      - uses: actions/checkout@v4
+        with:
+          ref: market-data
+          path: market-data
+      - uses: actions/checkout@v4
+        with:
+          ref: weekly-reports
+          path: report-history
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Determine reporting vintage
+        id: vintage
+        run: |
+          python - <<'PY'
+          import os
+          from datetime import date, datetime, timedelta
+          from zoneinfo import ZoneInfo
+          from pathlib import Path
+          today=datetime.now(ZoneInfo('Europe/Warsaw')).date()
+          requested=os.environ.get('REQUESTED_WEEK','').strip()
+          week=date.fromisoformat(requested) if requested else today-timedelta(days=(today.weekday()+1 if today.weekday()!=6 else 7))
+          assert week.weekday()==6 and week<=today, 'Cutoff must be a non-future Sunday'
+          assert week>=date(2026,12,20),'Production bundle requires week at or after 20 December 2026'
+          exists=(Path('report-history/site/weeks')/str(week)/'report.json').exists()
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write(f'week={week}\nexists={str(exists).lower()}\n')
+          print('Publication vintage',week,'already archived:',exists)
+          PY
+      - name: Install model environment
+        if: steps.vintage.outputs.exists != 'true'
+        working-directory: project
+        run: pip install -r ANALYTICS/requirements.txt -r ANALYTICS/requirements-valuation.txt
+      - name: Rebuild latest as-of data foundation
+        if: steps.vintage.outputs.exists != 'true'
+        working-directory: project
+        env:
+          WEEK: ${{ steps.vintage.outputs.week }}
+        run: python -m ANALYTICS.prepare_data --data ../market-data --out ../foundation --as-of "$WEEK"
+      - name: Integrate models, validate and render report
+        if: steps.vintage.outputs.exists != 'true'
+        working-directory: project
+        env:
+          WEEK: ${{ steps.vintage.outputs.week }}
+        run: python -m ANALYTICS.weekly_report --data ../foundation --archive ../report-history --work ../generated-weekly --source-dir ../market-data --as-of "$WEEK"
+      - name: Preserve immutable published vintage and monitoring records
+        if: steps.vintage.outputs.exists != 'true'
+        working-directory: report-history
+        env:
+          WEEK: ${{ steps.vintage.outputs.week }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add site monitoring
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish Warsaw weekly intelligence $WEEK ($GITHUB_RUN_ID)"
+            git push origin HEAD:weekly-reports
+          fi
+      - name: Upload weekly analytical output
+        if: steps.vintage.outputs.exists != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-analytics-${{ steps.vintage.outputs.week }}
+          path: |
+            generated-weekly/
+            foundation/manifest.json
+            report-history/monitoring/${{ steps.vintage.outputs.week }}/
+          retention-days: 90
+      - name: Upload static report and archive for Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: report-history/site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish report on GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
