@@ -6,7 +6,28 @@
 
 ---
 
-## Project Overview
+
+## Warsaw Weekly Market Intelligence
+
+[Open the live weekly report](https://macieklad777.github.io/Warsaw-Real-Estate-Analysis-and-Price-Prediction/) · [Publication archive](https://macieklad777.github.io/Warsaw-Real-Estate-Analysis-and-Price-Prediction/archive.html) · [Service methodology and architecture](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/blob/weekly-intelligence/docs/WEEKLY_SERVICE.md)
+
+The original geographic price-driver project has evolved into an automatically updated buyer intelligence service. Daily ingestion runs in GitHub Actions; a Monday publication rebuilds the Sunday observation snapshot, computes indices, values developer offers, compares similar units and publishes a source-linked report. Interactive search and CSV output let a buyer filter by district, budget and apartment size.
+
+The validated geographic valuation model achieves a 9.51% median absolute percentage error and 2,209 PLN/m² MAE on 6,684 held-out primary-market deeds. It improves MAE by 42.7% relative to the district/market/size median. The research retains estimates with uncertainty and withholds forecast probabilities that failed prospective release gates. Decision quality is documented at every stage.
+
+| Research process | Evidence |
+| --- | --- |
+| Data foundation and source quality | [Stage 1](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/blob/weekly-intelligence/docs/DATA_FOUNDATION.md) |
+| Geographic price drivers, PCA, Lasso and SHAP | [Stage 2](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/blob/weekly-intelligence/docs/PRICE_DRIVERS_FINDINGS.md) |
+| Out-of-time valuation and uncertainty | [Stage 3](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/blob/weekly-intelligence/docs/VALUATION_MODEL_CARD.md) |
+| Matched asking-price and deed indices | [Stage 4](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/blob/weekly-intelligence/docs/MARKET_INDEX_FINDINGS.md) |
+| Repricing and forecast validation | [Stage 5](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/blob/weekly-intelligence/docs/REPRICING_OUTLOOK_FINDINGS.md) |
+| Candidate comparison and rank robustness | [Stage 6](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/blob/weekly-intelligence/docs/OPPORTUNITY_FINDINGS.md) |
+| Cloud publication, monitoring and commercial concept | [Stage 7](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/blob/weekly-intelligence/docs/WEEKLY_SERVICE.md) |
+
+The [research branch](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/tree/weekly-intelligence) preserves the executed notebooks and model artifacts. The [weekly workflow](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/actions/workflows/weekly-publication.yml) publishes each new vintage to the dedicated archive. The original analysis artifacts remain below.
+
+## Original Project Overview
 
 The project consists of four main components:
 
@@ -54,7 +75,7 @@ The project consists of four main components:
 
 ## Model Performance
 
-The final model achieved a **Mean Absolute Error (MAE) below 16**, which is impressive given that apartment prices in Warsaw typically range from **10,000 to 30,000 PLN per square meter**.
+The original exploratory model reported a low historical error; the rework identified target leakage in that experiment and replaced its production performance claim with the reserved chronological evaluation documented in the Stage 3 model card above.
 
 ---
 
@@ -90,3 +111,4 @@ The [Stage 4 market index research](docs/MARKET_INDEX_FINDINGS.md) compares raw 
 The [Stage 5 repricing and short-horizon outlook research](docs/REPRICING_OUTLOOK_FINDINGS.md) tests rare-event price reductions and 4/8-week matched-index forecasts with held-out chronological windows, probability calibration, cluster uncertainty, and simple benchmarks. The original model and exploratory CatBoost challenger are preserved; the release gates withheld model-derived probabilities and forecasts because improvements did not generalize consistently. The [repricing notebook](NOTEBOOKS/05_Price_Reduction.ipynb) and [outlook notebook](NOTEBOOKS/06_Market_Outlook.ipynb) expose both positive evidence and failed experiments as part of the portfolio.
 
 The [Stage 6 opportunity screen](docs/OPPORTUNITY_FINDINGS.md) turns valuation and price-list history into transparent apartment comparison and inspection lists. It validates rank criteria through synthetic known-discount experiments and retrospective weekly rank stability, applies source and uncertainty gates, and separates the conservative list from the buyer watchlist and peer asking-price comparisons. [Executed notebook](NOTEBOOKS/07_Opportunity_Screen.ipynb) and [current watchlist](docs/evidence/opportunities/latest_watchlist.csv) expose the methodology and actual cases without implying realized savings.
+
