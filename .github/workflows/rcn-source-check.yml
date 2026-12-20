@@ -34,4 +34,14 @@ jobs:
                               print('HEAD',h.status_code,h.headers.get('Content-Length'),h.headers.get('Last-Modified'),flush=True)
                           except Exception as e: print('HEAD error',repr(e),flush=True)
               except Exception as e: print('GET error',repr(e),flush=True)
+          wfs='https://wms2.um.warszawa.pl/geoserver/rcn/wfs'
+          try:
+              p={'service':'WFS','version':'2.0.0','request':'GetFeature','typeNames':'rcn:lokale','count':1,'outputFormat':'application/json','srsName':'EPSG:4326','CQL_FILTER':"LOK_FUNKCJA = 'mieszkalna' AND TRAN_WERSJA_ID >= '2026-12-01T00:00:00'"}
+              r=requests.get(wfs,params=p,timeout=(15,35)); print('WFS',r.status_code,len(r.content),flush=True)
+              if r.ok: print('WFS matched',r.json().get('numberMatched'),flush=True)
+          except Exception as e: print('WFS error',repr(e),flush=True)
+          direct='https://architektura.um.warszawa.pl/documents/12025039/153532901/zbior_danych_rciwn_2006_2015_wynik.zip/bc04aac6-00f4-bf46-7d17-6504c0e8aadb?t=1796309507719'
+          try:
+              r=requests.head(direct,timeout=(15,35),allow_redirects=True);print('DIRECT',r.status_code,r.headers.get('Content-Length'),flush=True)
+          except Exception as e: print('DIRECT error',repr(e),flush=True)
           PY
