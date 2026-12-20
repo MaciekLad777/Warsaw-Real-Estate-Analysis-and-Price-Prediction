@@ -1,0 +1,218 @@
+{
+  "data_revision": "399ae1ed70a42d4d851a9fcbce94971aee2c3bfe",
+  "code_revision": "07809026b7fd871b367bee0b30fdce6f42f47268",
+  "code_hashes": {
+    "ANALYTICS/prepare_data.py": "68f0743ed7b91b251907b83ec8bfea5b16a31c7747a0102a3735a10b958cb832",
+    "ANALYTICS/prepare_data.sql": "c7f96b46a936bc165e76a7e2aca2d37bbc800f5ca040b7185cda256afe7e5127",
+    "ANALYTICS/geo_features.py": "c5603895a8c89e96a375211e5c2a4a47bbeac4bdd4247848851ebb3dc37a633e",
+    "live_data/audit_market.py": "81ed148695341d09d231eddc04504b3fcbb44b03f09528146d58dce54e3e5478"
+  },
+  "as_of": "2026-12-20",
+  "week_definition": "Monday-Sunday; report_week_end is Sunday; 14-day source lookback.",
+  "source_availability": "Resource metadata date is not a guaranteed retrieval/publication timestamp. Ledger retrieval batch and RCN version are stored separately.",
+  "transaction_reconciliation": "WFS fields override archival fields only when available; original archival price and source version are retained for overlapping records.",
+  "geo": {
+    "center": {
+      "latitude": 52.23171318837726,
+      "longitude": 21.00355831165642,
+      "fit_period": 2023,
+      "holdout_period": 2024,
+      "fit_distinct_coordinate_distance_rows": 8727,
+      "holdout_distinct_coordinate_distance_rows": 12821,
+      "holdout_mae_km": 0.0025159854722544,
+      "holdout_median_absolute_error_km": 0.0025230740264436946,
+      "holdout_p95_absolute_error_km": 0.004742711793616294
+    },
+    "infrastructure_layers": {
+      "train": {
+        "file": "Train_Warsaw.geojson",
+        "locations": 42,
+        "sha256": "783f7be4a354167421edf9dfbe08ad593ae1d85b1e2eb76eeddd0a4604417cbd",
+        "geometry": "point"
+      },
+      "metro": {
+        "file": "Metro_Warsaw.geojson",
+        "locations": 38,
+        "sha256": "633a87d3134fdc64b1e77f7dc8af02a9d31d02c5310dd785163cba2ef269d11c",
+        "geometry": "point"
+      },
+      "tram": {
+        "file": "Tram_Warsaw.geojson",
+        "locations": 630,
+        "sha256": "867fe0e1437bec3d46cfbbd3e8eca71656aa73fe14b8ce22dff77fce0866afcf",
+        "geometry": "point"
+      },
+      "bus": {
+        "file": "Bus_Warsaw.geojson",
+        "locations": 3933,
+        "sha256": "7fb0a5709898dbc4ca3f6039e5697f012384a419e08f6f9d3a6ae1dad794849e",
+        "geometry": "point"
+      },
+      "mall": {
+        "file": "Mall_Warsaw.geojson",
+        "locations": 69,
+        "sha256": "34acbeea9046932573c30e9f3d827f5c1c69ee90b5ae0ce0fab4849479fd8f26",
+        "geometry": "point or source polygon centroid"
+      }
+    },
+    "distance_unit": "km",
+    "method": "nearest great-circle distance; spherical chord search",
+    "vintage": "Original repository infrastructure snapshots; exact observation date undocumented."
+  },
+  "legacy_preprocessed_rows": 47256,
+  "legacy_raw_files": 10,
+  "validation": {
+    "source_catalog": {
+      "resources": 123421,
+      "processed_resources": 123421,
+      "warsaw_resources": 95266,
+      "warsaw_datasets": 329
+    },
+    "transaction_reconciliation": {
+      "records": 393393,
+      "distinct_keys": 393393,
+      "archive_only": 391624,
+      "matched_wfs": 468,
+      "wfs_additions": 1301,
+      "wfs_price_revisions": 5,
+      "basic_eligible": 393008,
+      "broad_eligible": 389348,
+      "strict_eligible": 199794,
+      "strict_with_district": 199794,
+      "strict_with_spatial_features": 97122,
+      "strict_with_rooms": 199794,
+      "strict_with_floor": 197747,
+      "strict_wfs_additions": 1218,
+      "first_valid_deed": "2006-01-02",
+      "last_valid_deed": "2026-11-03"
+    },
+    "transaction_exclusions": [
+      {
+        "eligibility_reason": "strict_candidate",
+        "records": 199794
+      },
+      {
+        "eligibility_reason": "broad_only_unspecified_sale_terms",
+        "records": 189554
+      },
+      {
+        "eligibility_reason": "fractional_share",
+        "records": 2583
+      },
+      {
+        "eligibility_reason": "outside_broad_price_area_bounds",
+        "records": 839
+      },
+      {
+        "eligibility_reason": "unknown_market",
+        "records": 365
+      },
+      {
+        "eligibility_reason": "known_non_free_market",
+        "records": 238
+      },
+      {
+        "eligibility_reason": "invalid_deed_date",
+        "records": 17
+      },
+      {
+        "eligibility_reason": "invalid_price_or_area",
+        "records": 3
+      }
+    ],
+    "transaction_by_market": [
+      {
+        "market": "secondary",
+        "records": 222216,
+        "strict_candidates": 102646,
+        "broad_candidates": 218881
+      },
+      {
+        "market": "primary",
+        "records": 170812,
+        "strict_candidates": 97148,
+        "broad_candidates": 170467
+      },
+      {
+        "market": "unknown",
+        "records": 365,
+        "strict_candidates": 0,
+        "broad_candidates": 0
+      }
+    ],
+    "weekly_panel": {
+      "observations": 500729,
+      "distinct_unit_keys": 36851,
+      "represented_weeks": 70,
+      "duplicate_unit_weeks": 0,
+      "invalid_source_age": 0,
+      "invalid_effective_dates": 0,
+      "future_snapshots": 0,
+      "flagged_price_conflicts": 5057,
+      "developer_address_unit_rows": 394255,
+      "first_week": "2025-08-24",
+      "last_week": "2026-12-20"
+    },
+    "last_week": {
+      "week_end": "2026-12-20",
+      "observed_datasets": 308,
+      "latest_documents": 314,
+      "documents_older_than_seven_days": 2,
+      "plausible_candidate_rows": 20623,
+      "unidentified_candidate_rows": 0,
+      "distinct_unidentified_candidates": 0,
+      "identifiable_candidates": 15233,
+      "explicitly_residential_candidates": 14813,
+      "identified_with_district": 14426,
+      "identified_with_usable_coordinates": 13098,
+      "identified_derived_area": 15091,
+      "identified_with_status": 0,
+      "identified_price_conflicts": 23,
+      "median_candidate_price_per_m2": 17100.01
+    },
+    "latest_week_details": {
+      "identifiable_candidates": 15233,
+      "with_spatial_features": 13098,
+      "explicitly_residential": 14813,
+      "area_derived": 15091,
+      "rooms_present": 0,
+      "floor_present": 0,
+      "availability_status_present": 0,
+      "district_present": 14426,
+      "districts_represented": 18,
+      "flagged_price_conflicts": 23
+    }
+  },
+  "files": [
+    {
+      "file": "transactions.parquet",
+      "rows": 393393,
+      "bytes": 54284434,
+      "sha256": "ee86a8eda9fd1d72ab2be307f750b71a89266621a1999573e5163c4d7dd3c2f4"
+    },
+    {
+      "file": "weekly_offers.parquet",
+      "rows": 500729,
+      "bytes": 13906815,
+      "sha256": "3e2b6a56a450e6d8c6c298db5419284e868c530b8ce0296fc8d66973839b265f"
+    },
+    {
+      "file": "weekly_coverage.parquet",
+      "rows": 73,
+      "bytes": 5043,
+      "sha256": "c7eafc91538acceb8d3bde9c24d696ce4ee7440a5d776675c6af61aa0f90ad21"
+    },
+    {
+      "file": "valuation_training.parquet",
+      "rows": 199794,
+      "bytes": 12156929,
+      "sha256": "98c5f58c2f4fab5b3f36f15fe6797b06de007cea7ac0f10b42cf2d0acaee186e"
+    },
+    {
+      "file": "valuation_scoring.parquet",
+      "rows": 500729,
+      "bytes": 7627239,
+      "sha256": "a91ce9f48f5f85d3e22b5ffdf47faa232748d1d8278c76c0b0577ba88dd5d842"
+    }
+  ]
+}

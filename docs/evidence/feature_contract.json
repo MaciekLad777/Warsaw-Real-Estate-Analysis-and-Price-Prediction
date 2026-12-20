@@ -1,0 +1,57 @@
+{
+  "core_model_features": [
+    "valuation_date",
+    "market",
+    "area_m2",
+    "district",
+    "longitude",
+    "latitude",
+    "centre_distance_km",
+    "train_distance_km",
+    "metro_distance_km",
+    "tram_distance_km",
+    "bus_distance_km",
+    "mall_distance_km"
+  ],
+  "label": "target_price_per_m2",
+  "training_key": "transaction_key",
+  "scoring_key": [
+    "unit_key",
+    "valuation_date"
+  ],
+  "date_feature_policy": "Derive calendar variables from valuation_date; training/evaluation splits must use time and geography.",
+  "forbidden_features": [
+    "target_price_per_m2",
+    "price_pln",
+    "price_per_m2",
+    "SquareMeterPrice",
+    "observed_asking_price_pln",
+    "observed_asking_price_per_m2",
+    "transaction_key",
+    "unit_key",
+    "registry_version",
+    "source_age_days",
+    "latest_price_conflict",
+    "area_derived",
+    "explicit_apartment"
+  ],
+  "optional_rich_features": [
+    "rooms",
+    "floor",
+    "buildYear",
+    "buildingMaterial",
+    "condition",
+    "schoolDistance",
+    "clinicDistance",
+    "kindergartenDistance",
+    "restaurantDistance",
+    "collegeDistance",
+    "pharmacyDistance"
+  ],
+  "notes": [
+    "Only whitelist columns may reach the model. Geography is missing where GPS is missing or conflicts with the address.",
+    "Legacy and current infrastructure dates are incompletely documented; use vintage sensitivity checks.",
+    "RCN archive registration history is unavailable; historical valuation evaluation needs conservative reporting-lag scenarios, not simulated exact publication dates.",
+    "Area may be inferred from both advertised price fields in the scoring population; preserve the flag for uncertainty and assess sensitivity."
+  ]
+}
