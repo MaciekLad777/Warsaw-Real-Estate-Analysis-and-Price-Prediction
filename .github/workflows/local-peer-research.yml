@@ -1,0 +1,76 @@
+name: Validate local comparable apartment methodology
+on:
+  push:
+    branches: [weekly-intelligence]
+    paths:
+      - 'ANALYTICS/local_peer_research.py'
+      - 'ANALYTICS/local_peers.py'
+      - '.github/workflows/local-peer-research.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: local-peer-validation
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      WEEKLY_DUCKDB_MEMORY: 6GB
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install research environment
+        run: pip install -r ANALYTICS/requirements.txt -r ANALYTICS/requirements-valuation.txt
+      - name: Retrieve frozen input
+        id: foundation
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: weekly-data-foundation-2026-12-20
+          path: generated-data
+          run-id: 50638991822
+          github-token: ${{ github.token }}
+      - uses: actions/checkout@v4
+        if: steps.foundation.outcome != 'success'
+        with:
+          ref: 399ae1ed70a42d4d851a9fcbce94971aee2c3bfe
+          path: market-data
+      - name: Rebuild frozen foundation
+        if: steps.foundation.outcome != 'success'
+        run: python -m ANALYTICS.prepare_data --data market-data --out generated-data --as-of 2026-12-20
+      - name: Retrieve original opportunity evidence
+        id: opportunity
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: opportunity-research-2026-12-20
+          path: prior-opportunities
+          run-id: 50655899306
+          github-token: ${{ github.token }}
+      - name: Reproduce point valuations if original artifact expired
+        if: steps.opportunity.outcome != 'success'
+        run: python -m ANALYTICS.find_opportunities --data generated-data --model MODEL/weekly_valuation/valuation_model.joblib --out prior-opportunities --as-of 2026-12-20
+      - name: Compare fixed peer recipes
+        run: python -m ANALYTICS.local_peer_research --data generated-data --valuations prior-opportunities/all_opportunities.parquet --out generated-peer-results
+      - name: Preserve research tables
+        run: |
+          mkdir -p docs/evidence/local_peers
+          cp generated-peer-results/*.csv generated-peer-results/*.json docs/evidence/local_peers/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/evidence/local_peers
+          if ! git diff --cached --quiet; then
+            git commit -m "Record local comparable apartment research $GITHUB_RUN_ID"
+            git push origin HEAD:weekly-intelligence
+          fi
+      - name: Upload full research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: local-peer-research-2026-12-20
+          path: generated-peer-results/
+          retention-days: 30
