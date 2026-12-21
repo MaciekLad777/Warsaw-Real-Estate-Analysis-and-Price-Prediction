@@ -1,0 +1,105 @@
+name: Validate valuation monitoring and update strategy
+on:
+  push:
+    branches: [weekly-intelligence]
+    paths:
+      - '.github/workflows/valuation-monitoring.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: valuation-monitoring-research
+  cancel-in-progress: false
+jobs:
+  monitoring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      WEEKLY_DUCKDB_MEMORY: 6GB
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r ANALYTICS/requirements.txt -r ANALYTICS/requirements-valuation.txt
+      - name: Retrieve frozen input
+        id: foundation
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: weekly-data-foundation-2026-12-20
+          path: generated-data
+          run-id: 50638991822
+          github-token: ${{ github.token }}
+      - uses: actions/checkout@v4
+        if: steps.foundation.outcome != 'success'
+        with:
+          ref: 399ae1ed70a42d4d851a9fcbce94971aee2c3bfe
+          path: market-data
+      - name: Rebuild frozen foundation if artifact expired
+        if: steps.foundation.outcome != 'success'
+        run: python -m ANALYTICS.prepare_data --data market-data --out generated-data --as-of 2026-12-20
+      - name: Retrieve release scoring reference
+        id: opportunities
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: opportunity-research-2026-12-20
+          path: release-opportunities
+          run-id: 50655899306
+          github-token: ${{ github.token }}
+      - name: Reproduce release scoring reference if artifact expired
+        if: steps.opportunities.outcome != 'success'
+        run: python -m ANALYTICS.find_opportunities --data generated-data --model MODEL/weekly_valuation/valuation_model.joblib --out release-opportunities --as-of 2026-12-20
+      - name: Validate quality guardrails
+        run: python -m unittest discover -s tests -p test_valuation_monitor.py -v
+      - name: Compare update cadences
+        run: python -m ANALYTICS.valuation_refresh_research --data generated-data --offers release-opportunities/all_opportunities.parquet --model MODEL/weekly_valuation/valuation_model.joblib --out generated-monitoring
+      - name: Install release reference for report integration
+        run: |
+          mkdir -p docs/evidence/valuation_monitoring
+          cp generated-monitoring/offer_reference.json docs/evidence/valuation_monitoring/
+      - name: Build isolated weekly report
+        run: python -m ANALYTICS.weekly_report --data generated-data --archive monitoring-preview --work preview-work --source-dir market-data --as-of 2026-12-20
+      - name: Verify published monitoring boundary and frozen model
+        run: |
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          import pandas as pd
+          path=Path('monitoring-preview/site/weeks/2026-12-20')
+          report=json.loads((path/'report.json').read_text())
+          monitor=json.loads((path/'valuation_quality.json').read_text())
+          assert monitor['deed_status']=='awaiting_supported_post_release_deeds'
+          assert not monitor['deed_monthly_metrics']
+          assert monitor['offer_health']['n']==15233
+          assert monitor['reference_status']=='available' and not monitor['offer_health']['flags']
+          assert report['valuation_quality']['review']['status']=='monitoring'
+          actual=pd.read_parquet('preview-work/all_opportunities.parquet').set_index('unit_key').sort_index()
+          previous=pd.read_parquet('release-opportunities/all_opportunities.parquet').set_index('unit_key').sort_index()
+          pd.testing.assert_series_equal(previous.prediction,actual.prediction)
+          pd.testing.assert_series_equal(previous.tier,actual.tier)
+          assert hashlib.sha256(Path('MODEL/weekly_valuation/valuation_model.joblib').read_bytes()).hexdigest()==monitor['model_sha256']
+          Path('generated-monitoring/frozen_weekly_monitor.json').write_text(json.dumps(monitor,indent=2))
+          print('Frozen scores and tiers preserved; no fabricated current accuracy; monitoring published.')
+          PY
+      - name: Preserve compact validation output
+        run: |
+          cp generated-monitoring/*.csv generated-monitoring/*.json docs/evidence/valuation_monitoring/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/evidence/valuation_monitoring
+          if ! git diff --cached --quiet; then
+            git commit -m "Record valuation refresh and monitoring research $GITHUB_RUN_ID"
+            git push origin HEAD:weekly-intelligence
+          fi
+      - name: Preserve full validation and isolated report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: valuation-monitoring-2026-12-20
+          path: |
+            generated-monitoring/
+            monitoring-preview/site/
+          retention-days: 30
