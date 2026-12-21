@@ -1,6 +1,7 @@
 """Opportunity screen: transparent valuation-relative ranking and source checks."""
 import numpy as np
 import pandas as pd
+from .local_peers import active_reference, ACTIVE_SPEC
 
 METHODS=['cheap_price','peer_gap','point_gap','conservative_gap','standardized_gap','composite']
 
@@ -39,8 +40,10 @@ def score_components(frame,weight=.25):
     return x
 
 
-def screen(frame):
-    x=score_components(frame); ask=x.observed_asking_price_per_m2; total=x.observed_asking_price_pln
+def screen(frame,local=True):
+    frame=frame.copy(); ask=frame.observed_asking_price_per_m2; total=frame.observed_asking_price_pln
+    frame['price_consistency_conflict']=total.gt(0)&((total/(ask*frame.area_m2)-1).abs()>.05)
+    x=score_components(frame)
     x['total_price_reference']=total.where(total.gt(0),ask*x.area_m2); x['total_price_inferred']=~total.gt(0)
     x['price_consistency_conflict']=total.gt(0)&((total/(ask*x.area_m2)-1).abs()>.05)
     x['availability_verified']=False
@@ -48,6 +51,18 @@ def screen(frame):
     estimated=x.valuation_status.eq('estimated')&x.prediction.gt(0)&x.lower_90.gt(0)
     reliable=broad&estimated&x.explicit_apartment&x.valuation_mode.eq('geo')&x.usable_coordinates&~x.location_conflict&x.district.notna()&x.source_age_days.le(7)
     x['eligible_priority']=reliable
+    if local:
+        x['legacy_peer_reference']=x.peer_reference
+        x['legacy_peer_gap']=x.peer_gap
+        peers=active_reference(x)
+        for column in peers:
+            x['peer_'+column]=peers[column]
+        x['peer_gap']=1-ask/x.peer_reference
+        x['peer_method']=ACTIVE_SPEC
+        x['peer_signal']=np.select(
+            [~reliable|x.peer_reference.isna(), x.peer_gap.ge(.10)&x.point_gap.ge(0), x.peer_gap.ge(.10)],
+            ['unavailable_reference','concordant','divergent'],
+            default='no_signal')
     x['tier']=np.select([~broad,~estimated,~reliable,x.strong_gap.ge(0),x.conservative_gap.ge(0),x.point_gap.gt(0)],['excluded','unavailable_valuation','verify_first','strong_reference_gap','priority_inspection','watchlist'],default='market_comparison')
     flags={'invalid_price_or_area':~(ask.between(5000,100000)&x.area_m2.between(15,250)), 'unknown_developer':x.developer_key.isna(), 'conflicting_price':x.latest_price_conflict|x.price_consistency_conflict,'stale_source':x.source_age_days.gt(7),'unknown_apartment_type':~x.explicit_apartment,'no_geo_valuation':~x.valuation_mode.eq('geo'),'location_conflict':x.location_conflict,'area_inferred':x.area_derived,'total_inferred':x.total_price_inferred,'availability_unverified':~x.availability_verified}
     reason=np.repeat('',len(x)).astype(object)
@@ -65,14 +80,19 @@ def ranked(x,method='conservative_gap'):
     return x.sort_values([method,'change_4w_pct','unit_key'],ascending=[False,True,True],na_position='last',kind='stable')
 
 
-def shortlist(x,limit=20,district=None,max_price=None,min_area=None,max_area=None,diversify=True,watchlist=False,peer_comparison=False):
+def shortlist(x,limit=20,district=None,max_price=None,min_area=None,max_area=None,diversify=True,watchlist=False,peer_comparison=False,peer_context=False):
     tiers=['watchlist'] if watchlist else ['strong_reference_gap','priority_inspection']
-    mask=x.eligible_priority & (x.peer_gap.ge(.10) if peer_comparison else x.tier.isin(tiers))
+    if peer_comparison or peer_context:
+        signal='divergent' if peer_context else 'concordant'
+        selection=x.peer_signal.eq(signal) if 'peer_signal' in x else x.peer_gap.ge(.10)
+    else:
+        selection=x.tier.isin(tiers)
+    mask=x.eligible_priority & selection
     if district: mask &= x.district.eq(district)
     if max_price is not None: mask &= x.total_price_reference.le(max_price)
     if min_area is not None: mask &= x.area_m2.ge(min_area)
     if max_area is not None: mask &= x.area_m2.le(max_area)
-    ordered=ranked(x[mask],'peer_gap' if peer_comparison else 'conservative_gap'); selected=[]; projects={}; developers={}; profiles=set()
+    ordered=ranked(x[mask],'peer_gap' if peer_comparison or peer_context else 'conservative_gap'); selected=[]; projects={}; developers={}; profiles=set()
     for i,row in ordered.iterrows():
         developer=row.developer_key; project=(developer,str(row.project) if pd.notna(row.project) and str(row.project).strip() else str(row.street))
         if diversify and (projects.get(project,0)>=2 or developers.get(developer,0)>=4 or row.comparison_profile in profiles): continue

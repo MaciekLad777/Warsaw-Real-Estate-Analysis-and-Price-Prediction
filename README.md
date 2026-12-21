@@ -112,3 +112,5 @@ The [Stage 5 repricing and short-horizon outlook research](docs/REPRICING_OUTLOO
 
 The [Stage 6 opportunity screen](docs/OPPORTUNITY_FINDINGS.md) turns valuation and price-list history into transparent apartment comparison and inspection lists. It validates rank criteria through synthetic known-discount experiments and retrospective weekly rank stability, applies source and uncertainty gates, and separates the conservative list from the buyer watchlist and peer asking-price comparisons. [Executed notebook](NOTEBOOKS/07_Opportunity_Screen.ipynb) and [current watchlist](docs/evidence/opportunities/latest_watchlist.csv) expose the methodology and actual cases without implying realized savings.
 
+**Local comparable refinement.** [Methodology and validation](docs/LOCAL_PEERS_FINDINGS.md) compares five reference methods, combines independent local seller comparisons with the transaction-equivalent valuation, and exposes the [diversified buyer shortlist](docs/evidence/local_peers/concordant_shortlist.csv) and divergent local price context separately. The weekly service uses the selected 2 km reference. 
+

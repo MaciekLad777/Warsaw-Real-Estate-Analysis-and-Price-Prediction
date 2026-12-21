@@ -25,10 +25,10 @@ def historical_bundle(data,origin,calibration):
     train=data[data.valuation_date.le(cutoff(origin))]; return {'models':{mode:ValuationModel(recipe,mode).fit(train) for mode,recipe in REC.items()},'calibration':calibration,'districts':sorted(train.district.unique()),'as_of':str(pd.Timestamp(origin).date()),'train_cutoff':str(cutoff(origin).date())}
 
 
-def screen_week(bundle,offers,features,week):
+def screen_week(bundle,offers,features,week,local=True):
     week=pd.Timestamp(week); meta=history(offers,week); subset=features[pd.to_datetime(features.valuation_date).eq(week)].copy(); assert not subset.unit_key.duplicated().any()
     result=score(bundle,subset).merge(meta[META],on='unit_key',how='left',validate='one_to_one'); assert result.developer_key.notna().sum()>0
-    return screen(result)
+    return screen(result,local=local)
 
 
 def ranking_metrics(x,method):
@@ -66,7 +66,7 @@ def jaccard(a,b):
 def reality(offers,features,data,calibration,out):
     rows=[]; follow=[]; history_lists=[]
     for origin in HIST:
-        week=pd.Timestamp(origin); bundle=historical_bundle(data,week,calibration); first=screen_week(bundle,offers,features,week); second=screen_week(bundle,offers,features,week+pd.Timedelta(days=7)); a=first[first.eligible_priority]; b=second[second.eligible_priority]; common=a.merge(b,on='unit_key',suffixes=('_0','_1')); print('historical screening',origin,len(a),len(b),len(common),flush=True)
+        week=pd.Timestamp(origin); bundle=historical_bundle(data,week,calibration); first=screen_week(bundle,offers,features,week,local=False); second=screen_week(bundle,offers,features,week+pd.Timedelta(days=7),local=False); a=first[first.eligible_priority]; b=second[second.eligible_priority]; common=a.merge(b,on='unit_key',suffixes=('_0','_1')); print('historical screening',origin,len(a),len(b),len(common),flush=True)
         for method in METHODS:
             for k in [20,100]:
                 top_a=ranked(a,method).head(k); top_b=ranked(b,method).head(k); continuing=common[['unit_key',method+'_0',method+'_1']]
@@ -106,7 +106,7 @@ def main(data,model,out,asof):
     out.mkdir(parents=True,exist_ok=True); offers=pd.read_parquet(data/'weekly_offers.parquet'); features=pd.read_parquet(data/'valuation_scoring.parquet'); t=transactions(data)
     calibration={mode:calibrate(pd.concat([predict_window(t,w,recipe,mode) for w in CAL])) for mode,recipe in REC.items()}
     synthetic(t,calibration,out); reality(offers,features,t,calibration,out)
-    bundle=joblib.load(model); latest=screen_week(bundle,offers,features,pd.Timestamp(asof)); final=sensitivity(latest,out); latest.to_parquet(out/'all_opportunities.parquet',index=False); final.to_csv(out/'latest_shortlist.csv',index=False)
+    bundle=joblib.load(model); latest=screen_week(bundle,offers,features,pd.Timestamp(asof),local=False); final=sensitivity(latest,out); latest.to_parquet(out/'all_opportunities.parquet',index=False); final.to_csv(out/'latest_shortlist.csv',index=False)
     # Keep a separate watchlist when the conservative threshold supplies few or no candidates.
     watch=shortlist(latest,watchlist=True); watch.to_csv(out/'latest_watchlist.csv',index=False)
     peer=shortlist(latest,peer_comparison=True); peer.to_csv(out/'peer_comparison_list.csv',index=False)

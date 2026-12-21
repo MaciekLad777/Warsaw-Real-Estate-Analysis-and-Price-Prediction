@@ -107,7 +107,7 @@ To regenerate and search the frozen release for a buyer with 800,000 PLN and 40â
 python -m ANALYTICS.find_opportunities --data generated-data --model MODEL/weekly_valuation/valuation_model.joblib --out generated-research/buyer --as-of 2026-12-20 --max-price 800000 --min-area 40 --max-area 80 --watchlist
 ```
 
-Remove `--watchlist` for the conservative inspection list, or use `--peer-comparison` for current asking-price comparisons. `--district`, `--limit`, and `--no-diversify` support alternative buyer preferences. The model date cannot be later than the requested scoring date; prospective weeks can be scored with the frozen model while the age is explicitly recorded. The research executable allows historical reproducibility:
+Remove `--watchlist` for the conservative inspection list. Following the [local comparable refinement](LOCAL_PEERS_FINDINGS.md), use `--peer-comparison` for concordant local and valuation signals or `--peer-context` for divergent local price context. The historical evidence below/above retains the original methodology. `--district`, `--limit`, and `--no-diversify` support alternative buyer preferences. The model date cannot be later than the requested scoring date; prospective weeks can be scored with the frozen model while the age is explicitly recorded. The research executable allows historical reproducibility:
 
 ```bash
 python -m ANALYTICS.opportunity_research --data generated-data --model MODEL/weekly_valuation/valuation_model.joblib --out generated-research/opportunities --as-of 2026-12-20
