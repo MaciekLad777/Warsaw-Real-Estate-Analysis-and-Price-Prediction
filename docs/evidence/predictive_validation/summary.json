@@ -1,9 +1,40 @@
 {
   "repricing": {
     "adaptive_candidate": "rolling-developer-8w",
+    "adaptive_rank_candidate": "rolling-developer-16w",
     "test_n": 70238,
     "events": 2057,
     "status": "research_only",
+    "gates_vs_developer_prior": {
+      "selected_calibrated": {
+        "brier_improvement": false,
+        "ap_improvement": false,
+        "top_decile_lift": false,
+        "calibration": false,
+        "cluster_interval": false
+      },
+      "challenger_calibrated": {
+        "brier_improvement": false,
+        "ap_improvement": true,
+        "top_decile_lift": true,
+        "calibration": true,
+        "cluster_interval": false
+      },
+      "rolling-developer-8w": {
+        "brier_improvement": false,
+        "ap_improvement": false,
+        "top_decile_lift": true,
+        "calibration": true,
+        "cluster_interval": false
+      },
+      "rolling-developer-16w": {
+        "brier_improvement": false,
+        "ap_improvement": true,
+        "top_decile_lift": true,
+        "calibration": true,
+        "cluster_interval": false
+      }
+    },
     "observation": {
       "week": "all",
       "n": 70238,
@@ -37,6 +68,12 @@
       ],
       "supported_phase_count": 4,
       "phase_gate": false,
+      "gates": {
+        "min_disjoint_horizons": true,
+        "mae_skill": false,
+        "negative_paired_interval": false,
+        "consistent_supported_phases": false
+      },
       "status": "research_only"
     },
     {
@@ -63,6 +100,12 @@
       ],
       "supported_phase_count": 0,
       "phase_gate": false,
+      "gates": {
+        "min_disjoint_horizons": false,
+        "mae_skill": false,
+        "negative_paired_interval": false,
+        "consistent_supported_phases": false
+      },
       "status": "research_only"
     }
   ]
