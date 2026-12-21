@@ -6,7 +6,7 @@ import pandas as pd
 from .repricing_model import prepare_panel,label_panel
 from .repricing_research import metrics,bootstrap,DEV,TEST
 from .prediction_validation import reliability_bins,observation_summary,cohorts
-from .market_outlook import forecast_frame,forecast,metrics as outlook_metrics,block_boot,METHODS
+from .market_outlook import forecast_frame,forecast,metrics as outlook_metrics,block_boot,METHODS,matched_forecasts,calendar_phase_metrics
 
 ADAPTIVE=[(method,weeks) for method in ('global','developer') for weeks in (None,8,16)]
 AUDIT_METHODS=METHODS+['half-drift','median-drift','recent13-drift']
@@ -102,22 +102,6 @@ def repricing(data,index,prior,out):
             'gates_vs_developer_prior':gate,'observation':observation[0]}
 
 
-def matched(frame,methods):
-    valid=frame[frame.actual.notna()&frame.prediction.notna()]
-    support=valid.groupby('origin').method.nunique()
-    return valid[valid.origin.isin(support[support.eq(len(methods))].index)]
-
-
-def phase_metrics(pair,h,anchor):
-    rows=[]
-    for phase in range(h):
-        part=pair[((pair.origin-anchor).dt.days//7)%h==phase]
-        if part.empty: continue
-        err=(part.prediction-part.actual).abs().mean(); baseline=part.actual.abs().mean()
-        rows.append({'horizon':h,'phase':phase,'n':len(part),'mae_pp':float(err),'flat_mae_pp':float(baseline),
-                     'skill':float(1-err/baseline) if baseline>0 else np.nan})
-    return rows
-
 
 def outlook(index,out):
     source=pd.read_csv(index); rows=[]; phases=[]; results=[]; forecasts=[]
@@ -137,8 +121,8 @@ def outlook(index,out):
                     suffix=int(level*100)
                     q=residual[min(len(residual)-1,int(np.ceil((len(residual)+1)*level))-1)] if len(residual)>=10 else np.nan
                     f.loc[i,f'lower_{suffix}']=r.prediction-q; f.loc[i,f'upper_{suffix}']=r.prediction+q
-        dev=matched(f[f.origin.between('2026-03-15','2026-06-28')],AUDIT_METHODS)
-        test=matched(f[f.origin.ge('2026-08-30')],AUDIT_METHODS)
+        dev=matched_forecasts(f[f.origin.between('2026-03-15','2026-06-28')],AUDIT_METHODS)
+        test=matched_forecasts(f[f.origin.ge('2026-08-30')],AUDIT_METHODS)
         rank=dev[dev.method.ne('no-change')].assign(error=lambda x:(x.prediction-x.actual).abs()).groupby('method').error.mean()
         chosen=rank.idxmin()
         for split,cohort in [('development',dev),('retrospective_test',test)]:
@@ -152,7 +136,7 @@ def outlook(index,out):
         for method in dict.fromkeys([previous[h],chosen]):
             paired=test[test.method.eq(method)].sort_values('origin')
             anchor=test.origin.min()
-            phase=phase_metrics(paired,h,anchor)
+            phase=calendar_phase_metrics(paired,h,anchor)
             phases.extend({'method':method,**r} for r in phase)
             mae=outlook_metrics(paired)['mae_pp']; flat=paired.actual.abs().mean(); skill=1-mae/flat
             ci=block_boot(paired,h); supported=[r for r in phase if r['n']>=3]

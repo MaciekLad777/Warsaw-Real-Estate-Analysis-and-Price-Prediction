@@ -67,6 +67,24 @@ def block_boot(g,h):
     diff=(g.prediction-g.actual).abs().to_numpy()-g.actual.abs().to_numpy(); n=len(diff); rng=np.random.default_rng(42); blocks=np.array([diff[(np.arange(h)+i)%n] for i in range(n)]); ix=rng.integers(0,n,(2000,int(np.ceil(n/h)))); draws=blocks[ix].reshape(2000,-1)[:,:n].mean(axis=1); return [float(v) for v in np.quantile(draws,[.025,.975])]
 
 
+def matched_forecasts(frame,methods):
+    valid=frame[frame.actual.notna()&frame.prediction.notna()]
+    support=valid.groupby('origin').method.nunique()
+    return valid[valid.origin.isin(support[support.eq(len(methods))].index)]
+
+
+def calendar_phase_metrics(pair,h,anchor):
+    rows=[]
+    for phase in range(h):
+        part=pair[((pair.origin-anchor).dt.days//7)%h==phase]
+        if part.empty: continue
+        error=(part.prediction-part.actual).abs().mean()
+        baseline=part.actual.abs().mean()
+        rows.append({'horizon':h,'phase':phase,'n':len(part),'mae_pp':float(error),
+                     'flat_mae_pp':float(baseline),'skill':float(1-error/baseline) if baseline>0 else np.nan})
+    return rows
+
+
 def main(path,out):
     out.mkdir(parents=True,exist_ok=True); index=pd.read_csv(path,parse_dates=['week_end'])
     all_rows=[]; metrics_rows=[]; releases=[]
@@ -77,22 +95,24 @@ def main(path,out):
             origin=w.week_end.iloc[i]
             for method in METHODS:
                 prediction=forecast(w,i,h,method); rows.append({'horizon':h,'origin':origin,'target_date':origin+pd.Timedelta(weeks=h),'method':method,'prediction':prediction,'actual':w.target.iloc[i]})
-        f=pd.DataFrame(rows); dev=f[f.origin.between('2026-03-15','2026-06-28')&f.actual.notna()&f.prediction.notna()]; common=dev.groupby('origin').method.nunique(); dev=dev[dev.origin.isin(common[common.eq(len(METHODS))].index)]
+        f=pd.DataFrame(rows); dev=matched_forecasts(f[f.origin.between('2026-03-15','2026-06-28')],METHODS)
         for method,g in dev.groupby('method'): metrics_rows.append({'horizon':h,'split':'development','method':method,**metrics(g)})
         rank=dev[dev.method.ne('no-change')].assign(error=lambda x:(x.prediction-x.actual).abs()).groupby('method').error.mean(); chosen=rank.idxmin()
         for i,row in f.iterrows():
             prior=f[f.method.eq(row.method)&f.target_date.le(row.origin)&f.actual.notna()&f.prediction.notna()]; residual=(prior.actual-prior.prediction).abs().to_numpy()
             for level in [.8,.9]:
                 suffix=int(level*100); q=np.sort(residual)[min(len(residual)-1,int(np.ceil((len(residual)+1)*level))-1)] if len(residual)>=10 else np.nan; f.loc[i,f'lower_{suffix}']=row.prediction-q; f.loc[i,f'upper_{suffix}']=row.prediction+q
-        test=f[f.origin.ge('2026-08-30')&f.actual.notna()&f.prediction.notna()]
+        test=matched_forecasts(f[f.origin.ge('2026-08-30')],METHODS)
         for method,g in test.groupby('method'):
             row={'horizon':h,'split':'holdout','method':method,**metrics(g)}
             for level in [80,90]:
                 valid=g[f'lower_{level}'].notna(); row[f'coverage_{level}']=g.loc[valid,'actual'].between(g.loc[valid,f'lower_{level}'],g.loc[valid,f'upper_{level}']).mean(); row[f'width_{level}']=(g[f'upper_{level}']-g[f'lower_{level}']).mean()
             metrics_rows.append(row)
         g=test[test.method.eq(chosen)].sort_values('origin'); benchmark=test[test.method.eq('no-change')]; g=g[g.origin.isin(benchmark.origin)]; benchmark=benchmark[benchmark.origin.isin(g.origin)]; skill=1-metrics(g)['mae_pp']/metrics(benchmark)['mae_pp']; ci=block_boot(g,h)
-        disjoint=g[((g.origin-g.origin.min()).dt.days//7)%h==0]; status='validated' if len(disjoint)>=3 and skill>=.1 and ci[1]<0 else 'research_only'
-        current=f[f.origin.eq(w.week_end.max())&f.method.eq(chosen)].iloc[0]; releases.append({'horizon':h,'chosen':chosen,'test_n':len(g),'disjoint_test_windows':len(disjoint),'skill':float(skill),'paired_ci_pp':ci,'status':status,'as_of':str(current.origin.date()),'target_date':str(current.target_date.date()),'exploratory_prediction_pct':float(current.prediction),'lower_80':float(current.lower_80),'upper_80':float(current.upper_80),'published_prediction_pct':float(current.prediction) if status=='validated' else None,'planning_flat_pct':0.})
+        phases=calendar_phase_metrics(g,h,g.origin.min()); supported=[r for r in phases if r['n']>=3]
+        disjoint=max(r['n'] for r in phases); phase_gate=bool(supported and all(r['skill']>0 for r in supported))
+        status='validated' if disjoint>=3 and skill>=.1 and ci[1]<0 and phase_gate else 'research_only'
+        current=f[f.origin.eq(w.week_end.max())&f.method.eq(chosen)].iloc[0]; releases.append({'horizon':h,'chosen':chosen,'test_n':len(g),'disjoint_test_windows':disjoint,'phase_counts':[r['n'] for r in phases],'phase_gate':phase_gate,'skill':float(skill),'paired_ci_pp':ci,'status':status,'as_of':str(current.origin.date()),'target_date':str(current.target_date.date()),'exploratory_prediction_pct':float(current.prediction),'lower_80':float(current.lower_80),'upper_80':float(current.upper_80),'published_prediction_pct':float(current.prediction) if status=='validated' else None,'planning_flat_pct':0.})
         all_rows.append(f)
     pd.concat(all_rows).to_csv(out/'rolling_forecasts.csv',index=False); pd.DataFrame(metrics_rows).to_csv(out/'forecast_metrics.csv',index=False); (out/'summary.json').write_text(json.dumps(releases,indent=2)); print(json.dumps(releases,indent=2))
 
