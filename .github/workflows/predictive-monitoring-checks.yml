@@ -23,6 +23,21 @@ jobs:
           python -m unittest discover -s tests -p test_predictive_validation.py -v
           python -m unittest discover -s tests -p test_predictive_monitor.py -v
           python -m unittest discover -s tests -p test_service_reliability.py -v
+      - name: Verify the original outlook entry point uses corrected phase gates
+        run: |
+          python -m ANALYTICS.market_outlook --index docs/evidence/market_index/weekly_offer_index.csv --out outlook-check
+          python - <<'PY'
+          import json,math
+          from pathlib import Path
+          original=json.loads(Path('outlook-check/summary.json').read_text())
+          corrected=json.loads(Path('docs/evidence/predictive_validation/summary.json').read_text())['outlook']
+          for r in original:
+              match=next(x for x in corrected if x['horizon']==r['horizon'] and x['method']==r['chosen'])
+              assert r['phase_counts']==match['phase_counts']
+              assert r['phase_gate']==match['phase_gate']==False
+              assert math.isclose(r['skill'],match['skill'],abs_tol=1e-10)
+              assert r['status']=='research_only' and r['published_prediction_pct'] is None
+          PY
       - name: Retrieve frozen input
         id: foundation
         continue-on-error: true
