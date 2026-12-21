@@ -1,2 +1,2 @@
-5686713
-Presentation-only live source health and segment-label correction; the source and analytical vintage are unchanged.
+90baa638519e493392d2e6a5872aad6c2a357c62
+Presentation-only operational health and stale-calendar warning; analytical data untouched.
