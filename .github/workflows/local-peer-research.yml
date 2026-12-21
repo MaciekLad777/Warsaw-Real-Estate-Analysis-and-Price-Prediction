@@ -56,6 +56,12 @@ jobs:
         run: python -m ANALYTICS.find_opportunities --data generated-data --model MODEL/weekly_valuation/valuation_model.joblib --out prior-opportunities --as-of 2026-12-20
       - name: Compare fixed peer recipes
         run: python -m ANALYTICS.local_peer_research --data generated-data --valuations prior-opportunities/all_opportunities.parquet --out generated-peer-results
+      - name: Test comparable rules
+        run: python -m unittest discover -s tests -p test_local_peers.py
+      - name: Build isolated weekly report with selected methodology
+        run: python -m ANALYTICS.weekly_report --data generated-data --archive peer-preview --work peer-preview-work --source-dir market-data --as-of 2026-12-20
+      - name: Verify the production release against independent evidence
+        run: python -m ANALYTICS.local_peer_release --previous prior-opportunities/all_opportunities.parquet --current peer-preview-work/all_opportunities.parquet --evidence generated-peer-results --out generated-peer-results
       - name: Preserve research tables
         run: |
           mkdir -p docs/evidence/local_peers
@@ -72,5 +78,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: local-peer-research-2026-12-20
-          path: generated-peer-results/
+          path: |
+            generated-peer-results/
+            peer-preview/site/
           retention-days: 30
