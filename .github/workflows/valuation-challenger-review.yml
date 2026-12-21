@@ -1,0 +1,91 @@
+name: Review valuation challenger
+on:
+  schedule:
+    - cron: '37 11 * * 2'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: warsaw-valuation-challenger
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      WEEKLY_DUCKDB_MEMORY: 6GB
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: weekly-reports
+          path: report-history
+      - name: Determine whether the latest report requests evaluation
+        id: request
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          reports=sorted(Path('report-history/site/weeks').glob('*/report.json'))
+          if not reports:
+              raise RuntimeError('No published report')
+          newest=reports[-1].parent
+          quality=newest/'valuation_quality.json'
+          if not quality.exists():
+              print('Latest report predates valuation monitoring; waiting for next publication.')
+              due=False
+          else:
+              record=json.loads(quality.read_text())
+              due=record['review']['status']=='challenger_review_due'
+              print('Review state:',record['review']['status'])
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write(f'due={str(due).lower()}\n')
+              if due:
+                  f.write(f'week={record["as_of"]}\nsource={record["source_revision"]}\n')
+          PY
+      - uses: actions/checkout@v4
+        if: steps.request.outputs.due == 'true'
+        with:
+          ref: weekly-intelligence
+          path: project
+      - uses: actions/checkout@v4
+        if: steps.request.outputs.due == 'true'
+        with:
+          ref: ${{ steps.request.outputs.source }}
+          path: market-data
+      - uses: actions/setup-python@v5
+        if: steps.request.outputs.due == 'true'
+        with:
+          python-version: '3.11'
+      - name: Confirm the archived monitor references the active model
+        if: steps.request.outputs.due == 'true'
+        env:
+          WEEK: ${{ steps.request.outputs.week }}
+        run: |
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          record=json.loads((Path('report-history/site/weeks')/os.environ['WEEK']/'valuation_quality.json').read_text())
+          active=hashlib.sha256(Path('project/MODEL/weekly_valuation/valuation_model.joblib').read_bytes()).hexdigest()
+          assert active==record['model_sha256'],'Active model changed; wait for its next monitored vintage.'
+          PY
+      - name: Prepare the exact archived source vintage
+        if: steps.request.outputs.due == 'true'
+        working-directory: project
+        env:
+          WEEK: ${{ steps.request.outputs.week }}
+        run: |
+          pip install -r ANALYTICS/requirements.txt -r ANALYTICS/requirements-valuation.txt
+          python -m ANALYTICS.prepare_data --data ../market-data --out ../foundation --as-of "$WEEK"
+      - name: Evaluate challenger without model replacement
+        if: steps.request.outputs.due == 'true'
+        working-directory: project
+        env:
+          WEEK: ${{ steps.request.outputs.week }}
+        run: python -m ANALYTICS.valuation_challenger --data ../foundation --quality "../report-history/site/weeks/$WEEK/valuation_quality.json" --model MODEL/weekly_valuation/valuation_model.joblib --out ../challenger-review
+      - name: Preserve review decision
+        if: steps.request.outputs.due == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: valuation-challenger-${{ steps.request.outputs.week }}
+          path: challenger-review/
+          retention-days: 90
