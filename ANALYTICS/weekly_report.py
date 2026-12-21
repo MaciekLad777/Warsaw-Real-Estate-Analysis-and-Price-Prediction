@@ -26,6 +26,7 @@ from .prediction_monitor import mature_repricing,mature_outlook,prospective_summ
 from .predictive_audit import ADAPTIVE,adaptive_name,adaptive_prediction
 from .valuation_research import cutoff
 from .valuation_monitor import monitor as monitor_valuation
+from .report_presentation import render_report,render_archive
 
 ROOT=Path(__file__).resolve().parents[1]
 EVIDENCE=ROOT/'docs/evidence'
@@ -135,14 +136,7 @@ def public_candidates(result):
 
 
 def archive_index(site):
-    entries=[]
-    for folder in sorted((site/'weeks').iterdir(),reverse=True):
-        if not (folder/'report.json').exists():continue
-        report=json.loads((folder/'report.json').read_text(encoding='utf8')); entries.append({'week':folder.name,'count':report['coverage']['observed_n'],'index':report['headline']['published_index']})
-    if not entries: raise RuntimeError('No complete publication vintage')
-    latest=entries[0]['week']; (site/'index.html').write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=weeks/{latest}/"><title>Warsaw Market Intelligence</title><p><a href="weeks/{latest}/">Open latest weekly report</a></p></html>',encoding='utf8')
-    links=''.join(f'<li><a href="weeks/{x["week"]}/">Week ending {x["week"]}</a><span>{x["count"]:,} observed units</span></li>' for x in entries)
-    (site/'archive.html').write_text('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Weekly archive | Warsaw Market Intelligence</title><style>body{font-family:system-ui;background:#f4f6f4;color:#142b36;max-width:780px;margin:60px auto;padding:20px}a{color:#155e63}li{display:flex;justify-content:space-between;padding:18px;border-bottom:1px solid #d5dddd}ul{padding:0;list-style:none}span{color:#60757b}</style><a href="index.html">Latest report</a><h1>Weekly report archive</h1><p>Original publication vintages are retained.</p><ul>'+links+'</ul></html>',encoding='utf8')
+    render_archive(site)
 
 
 def build(data,archive,work,source_dir,asof):
@@ -200,10 +194,10 @@ def build(data,archive,work,source_dir,asof):
     result.to_parquet(work/'all_opportunities.parquet',index=False)
     for name,frame in [('priority',priority),('watchlist',watch),('peer_comparison',peer),('peer_context',context)]: frame.to_csv(work/(name+'.csv'),index=False)
     charts(weekly,monthly,coverage,reportdir)
-    template=(ROOT/'REPORTS/weekly.html').read_text(encoding='utf8'); payload=json.dumps(safe(data_report),ensure_ascii=False,allow_nan=False).replace('<','\\u003c'); page=template.replace('@@REPORT_DATA@@',payload).replace('@@WEEK@@',asof); (reportdir/'index.html').write_text(page,encoding='utf8')
+    render_report(reportdir)
     # A complete vintage is discoverable only after all assets are produced.
     assert len(candidate)==pd.read_json(reportdir/'candidates.json').shape[0] if len(candidate) else True
-    assert all((reportdir/name).stat().st_size>100 for name in ['index.html','asking-index.png','deed-index.png','coverage.png','report.json'])
+    assert all((reportdir/name).stat().st_size>100 for name in ['index.html','report.css','report.js','charts.js','asking-index.png','deed-index.png','coverage.png','report.json'])
     archive_index(site); print(json.dumps(safe({'week':asof,'source':manifest['data_revision'],'observed':len(result),'priority':len(priority),'watchlist':len(watch),'peer':len(peer),'model_coverage':model_counts,'index_status':current.status,'warnings':source_warn}),indent=2),flush=True)
 
 
