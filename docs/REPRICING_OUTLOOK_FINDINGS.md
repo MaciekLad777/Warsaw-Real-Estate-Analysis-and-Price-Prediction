@@ -2,6 +2,8 @@
 
 **Release:** 20 December 2026. **Decision:** preserve the fitted research models and experimental signals, withhold individual probabilities and statistical market forecasts from commercial publication until prospective validation. The evidence supports a transparent descriptive pricing monitor and a flat planning scenario for the market direction. The Stage 6 shortlist can use observed price changes and the independently validated Stage 3 valuation, while prospective forecasts accumulate evidence.
 
+**Subsequent audit:** [Corrected predictive validation and prospective monitoring](PREDICTIVE_VALIDATION_FINDINGS.md) supersedes the order-dependent top-decile precision and expands observability/calendar checks. Original model decisions and archived evidence remain available.
+
 ## Reproducible research
 
 [Locked protocol](REPRICING_OUTLOOK_PROTOCOL.md) · [Price reduction notebook](../NOTEBOOKS/05_Price_Reduction.ipynb) · [Market outlook notebook](../NOTEBOOKS/06_Market_Outlook.ipynb) · [Source foundation](DATA_FOUNDATION.md) · [Stage 4 index](MARKET_INDEX_FINDINGS.md) · [Original experiment workflow](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/actions/runs/50653481155).

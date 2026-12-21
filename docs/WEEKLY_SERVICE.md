@@ -75,3 +75,5 @@ Operational reliability and outage/recovery tests are documented in [OPERATIONAL
 
 
 The [valuation monitoring and refresh policy](VALUATION_MONITORING_FINDINGS.md) adds weekly input-distribution diagnostics and post-release mature deed performance with explicit pending status. Every new vintage records the active model hash, coverage flags and review decision. The model remains frozen until a separately reviewed challenger release.
+
+The [additional predictive validation](PREDICTIVE_VALIDATION_FINDINGS.md) replaces order-dependent ranking metrics with tie-neutral estimates, records distinct source follow-up and recovers missed matured origins. New adaptive probability candidates and calendar-aligned market forecasts accumulate independent research evidence. Published reports expose only evaluation progress, not individual research predictions.

@@ -116,3 +116,5 @@ The [Stage 6 opportunity screen](docs/OPPORTUNITY_FINDINGS.md) turns valuation a
 
 **Valuation MLOps.** [Monitoring and refresh strategy](docs/VALUATION_MONITORING_FINDINGS.md) and [executed replay notebook](NOTEBOOKS/09_Valuation_Monitoring.ipynb) compare frozen, semiannual and quarterly fits, distinguish weekly offer-input diagnostics from delayed deed error, and define a guarded champion–challenger review with immutable model releases.
 
+**Predictive model audit.** [Executed validation notebook](NOTEBOOKS/10_Predictive_Validation.ipynb) and [decision record](docs/PREDICTIVE_VALIDATION_FINDINGS.md) correct score ties, assess missing outcomes and dependent forecast horizons, and compare recency-based probability and robust drift challengers. The automated service accumulates prospective evidence before a predictive feature can be released.
+
