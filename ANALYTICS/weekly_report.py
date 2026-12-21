@@ -24,6 +24,7 @@ from .repricing_model import prepare_panel, label_panel, calibrated
 from .repricing_research import metrics as probability_metrics
 from .market_outlook import forecast
 from .valuation_research import cutoff
+from .valuation_monitor import monitor as monitor_valuation
 
 ROOT=Path(__file__).resolve().parents[1]
 EVIDENCE=ROOT/'docs/evidence'
@@ -152,6 +153,16 @@ def build(data,archive,work,source_dir,asof):
     for key,label in [('catalog_status','Offer catalog'),('rcn_status','Transaction registry'),('archive_status','Municipal archive'),('wfs_status','RCN WFS')]:
         if source_run.get(key) not in ['checked','success']: source_warn.append(label+' source status: '+str(source_run.get(key,'unknown')))
     index=pd.read_csv(work/'weekly_offer_index.csv'); panel=prepare_panel(offers,index); score_n,matured=research_monitor(panel,weekly,week,monitoring,monitor)
+    valuation_health=monitor_valuation(bundle,raw,result,week,safe_month,digest(VALUATION),
+                                      manifest['data_revision'],EVIDENCE/'valuation_monitoring/offer_reference.json',
+                                      monitor,work)
+    health=valuation_health['offer_health']; review=valuation_health['review']
+    valuation_status={'reference_status':valuation_health['reference_status'],
+                      'deed_status':valuation_health['deed_status'],'mature_through':valuation_health['mature_through'],
+                      'geo_share':health['geo_share'],'estimated_share':health['estimated_share'],
+                      'drift_flags':health['flags'],'review':review,
+                      'recent_deed_metrics':[row for row in valuation_health['deed_monthly_metrics']
+                                             if row['district'] is None and row['month']==str(safe_month.to_period('M'))]}
     priority=shortlist(result); watch=shortlist(result,watchlist=True); peer=shortlist(result,peer_comparison=True); context=shortlist(result,peer_context=True)
     candidate=public_candidates(result); public_payload=records(candidate.drop(columns=['unit_key']))
     assert len(candidate)==len(public_payload) and not any('research_probability' in obj for obj in public_payload)
@@ -165,7 +176,8 @@ def build(data,archive,work,source_dir,asof):
     matched=current.matched_n; head={k:safe(current[k]) for k in ['published_index','segment','published_1w_change_pct','published_4w_change_pct','published_13w_change_pct','published_52w_change_pct','matched_n','matched_developers','matched_current_share','ci_low_pct','ci_high_pct','status','current_median','raw_change_pct','new_ids','disappearing_ids','decrease_share','increase_share','unchanged_share']}
     if current.status=='insufficient_support': head['published_1w_change_pct']=None;head['ci_low_pct']=None;head['ci_high_pct']=None
     quality_dict={k:safe(quality[k]) for k in ['observed_n','eligible_n','developers','known_district_share','explicit_apartment_share','derived_area_share','fresh_7_share','conflict_share']}
-    data_report={'as_of':asof,'published_at_utc':datetime.now(timezone.utc).isoformat(),'source_revision':manifest['data_revision'],'code_revision':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'workflow_run':str(__import__('os').environ.get('GITHUB_RUN_ID','local')),'coverage':quality_dict,'headline':head,'districts':records(d),'transaction':records(tx),'transaction_policy_through':str(policy_month.date()),'transaction_mature_through':actual_maturity,'model_counts':model_counts,'tier_counts':tier_counts,'priority_count':len(priority),'watchlist_count':len(watch),'peer_list_count':len(peer),'peer_candidates':int(result.peer_signal.eq('concordant').sum()),'peer_context_candidates':int(result.peer_signal.eq('divergent').sum()),'peer_supported':int((result.eligible_priority&result.peer_reference.notna()).sum()),'peer_method':'balanced_2km','eligible_priority':int(result.eligible_priority.sum()),'model_as_of':bundle['as_of'],'training_cutoff':bundle['train_cutoff'],'model_age_days':model_age,'valuation_validation':records(val),'drivers':records(drivers),'price_cuts':int((result.change_4w_pct.le(-1)&result.eligible_priority).sum()),'price_cuts_comparable':int((result.change_4w_pct.notna()&result.eligible_priority).sum()),'warnings':source_warn,'revision':revision,'repricing_status':'research_only','outlook_status':'research_only','repricing_scored':score_n,'prospective_matured':bool(matured),'source_status':{k:source_run.get(k) for k in ['first_observed','last_observed','catalog_status','offers_status','rcn_status','archive_status','wfs_status']},'valuation_model_sha256':digest(VALUATION),'repricing_model_sha256':digest(REPRICING),'input_files':manifest['files']}
+    data_report={'as_of':asof,'published_at_utc':datetime.now(timezone.utc).isoformat(),'source_revision':manifest['data_revision'],'code_revision':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'workflow_run':str(__import__('os').environ.get('GITHUB_RUN_ID','local')),'coverage':quality_dict,'headline':head,'districts':records(d),'transaction':records(tx),'transaction_policy_through':str(policy_month.date()),'transaction_mature_through':actual_maturity,'model_counts':model_counts,'tier_counts':tier_counts,'priority_count':len(priority),'watchlist_count':len(watch),'peer_list_count':len(peer),'peer_candidates':int(result.peer_signal.eq('concordant').sum()),'peer_context_candidates':int(result.peer_signal.eq('divergent').sum()),'peer_supported':int((result.eligible_priority&result.peer_reference.notna()).sum()),'peer_method':'balanced_2km','eligible_priority':int(result.eligible_priority.sum()),'model_as_of':bundle['as_of'],'training_cutoff':bundle['train_cutoff'],'model_age_days':model_age,'valuation_validation':records(val),'valuation_quality':valuation_status,'drivers':records(drivers),'price_cuts':int((result.change_4w_pct.le(-1)&result.eligible_priority).sum()),'price_cuts_comparable':int((result.change_4w_pct.notna()&result.eligible_priority).sum()),'warnings':source_warn,'revision':revision,'repricing_status':'research_only','outlook_status':'research_only','repricing_scored':score_n,'prospective_matured':bool(matured),'source_status':{k:source_run.get(k) for k in ['first_observed','last_observed','catalog_status','offers_status','rcn_status','archive_status','wfs_status']},'valuation_model_sha256':digest(VALUATION),'repricing_model_sha256':digest(REPRICING),'input_files':manifest['files']}
+    write_json(reportdir/'valuation_quality.json',safe(valuation_health));
     write_json(reportdir/'report.json',safe(data_report)); write_json(reportdir/'candidates.json',public_payload)
     # Compact public evidence and private-labelled research artifacts are separated.
     for name in ['weekly_offer_index.csv','monthly_transaction_index.csv','district_weekly_links.csv','offer_coverage.csv']: shutil.copy2(work/name,reportdir/name)
