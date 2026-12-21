@@ -1,2 +1,10 @@
-90baa638519e493392d2e6a5872aad6c2a357c62
-Presentation-only operational health and stale-calendar warning; analytical data untouched.
+Presentation code revision: 6ccfcc89105ba810772428b6b41a355cef5a54c7
+Analysis revision: 4000c6da71f6aa9faccc1420c37e795e8212a719
+Edition: weekly
+Text SHA-256 uses canonical LF line endings.
+report.json: be2d648701ffb80bbabe1cf00bdbde0c82b822f4a308406b3b744de8cc7064e1
+candidates.json: 714b4178f42306f82ce8ad0626d3191baac0f9126fdb3e50987df3d1b978a192
+index.html: 04bce506b3f4bbbeb85a4efd61068d78e1ab8b8b0f4020d12b913ee27b86a62c
+report.css: 449649288ebedda9d82cef3f2d2b931ae5a61c897ac4019244939a687d13f77a
+report.js: f8c4fdf296ed2c6a838406741a3b4b170df53e163e823a0b774842b4b4bf27d0
+charts.js: d3fbeb5ef48e6713ede299591a8d4eb0d5f5a1a385a3605b0716f2184607bef9
