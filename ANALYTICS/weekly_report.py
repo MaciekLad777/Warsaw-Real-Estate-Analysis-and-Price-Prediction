@@ -68,7 +68,7 @@ def transaction_maturity(raw,week):
 
 def charts(weekly,monthly,coverage,path):
     plt.rcParams.update({'font.family':'DejaVu Sans','font.size':10,'axes.spines.top':False,'axes.spines.right':False,'axes.spines.left':False,'axes.spines.bottom':False,'axes.labelcolor':INK,'xtick.color':'#63737a','ytick.color':'#63737a','axes.facecolor':'white','figure.facecolor':'white','grid.color':'#e4e9e9','grid.linewidth':.8})
-    fig,ax=plt.subplots(figsize=(11,3.8)); ax.plot(weekly.week_end,weekly.raw_index,color=MUTED,lw=1.6,label='Raw asking median'); ax.plot(weekly.week_end,weekly.hedonic_index,color=GOLD,lw=1.5,alpha=.84,label='Hedonic check'); ax.plot(weekly.week_end,weekly.published_index,color=BRAND,lw=2.8,label='Matched-unit index'); ax.axhline(100,color='#c4cecf',lw=.8); ax.grid(axis='y'); ax.set_ylabel('14 Sep 2025 = 100'); ax.xaxis.set_major_locator(mdates.MonthLocator(interval=3));ax.xaxis.set_major_formatter(mdates.DateFormatter('%b %Y'));ax.legend(loc='upper left',frameon=False,ncol=3,fontsize=9); fig.tight_layout(); fig.savefig(path/'asking-index.png',dpi=150,bbox_inches='tight');plt.close(fig)
+    fig,ax=plt.subplots(figsize=(11,3.8)); ax.plot(weekly.week_end,weekly.raw_index,color=MUTED,lw=1.6,label='Raw asking median'); ax.plot(weekly.week_end,weekly.hedonic_index,color=GOLD,lw=1.5,alpha=.84,label='Hedonic check'); ax.plot(weekly.week_end,weekly.published_index,color=BRAND,lw=2.8,label='Matched-unit index'); ax.axhline(100,color='#c4cecf',lw=.8); ax.grid(axis='y'); ax.set_ylabel('Supported segment base = 100'); ax.xaxis.set_major_locator(mdates.MonthLocator(interval=3));ax.xaxis.set_major_formatter(mdates.DateFormatter('%b %Y'));ax.legend(loc='upper left',frameon=False,ncol=3,fontsize=9); fig.tight_layout(); fig.savefig(path/'asking-index.png',dpi=150,bbox_inches='tight');plt.close(fig)
     fig,ax=plt.subplots(figsize=(10.5,3.5));
     for market,color in [('primary',BRAND),('secondary',GOLD)]:
         g=monthly[monthly.market.eq(market)]; ax.plot(pd.to_datetime(g.month),g.published_index,color=color,lw=2.4,label=market.title())
@@ -84,7 +84,7 @@ def research_monitor(panel,weekly,week,report_history,monitor):
     outlook=[]
     for release in json.loads((EVIDENCE/'outlook/summary.json').read_text()):
         h=int(release['horizon']); value=None
-        if len(w.log_return.dropna())>=20 and pd.notna(w.published_index.iloc[-1]):
+        if pd.notna(w.segment.iloc[-1]) and len(w.loc[w.segment.eq(w.segment.iloc[-1]),'log_return'].dropna())>=20 and pd.notna(w.published_index.iloc[-1]):
             value=forecast(w,len(w)-1,h,release['chosen'])
         outlook.append({'origin':str(week.date()),'horizon':h,'target_date':str((week+pd.Timedelta(weeks=h)).date()),'recipe':release['chosen'],'origin_index':safe(w.published_index.iloc[-1]),'origin_segment':safe(w.segment.iloc[-1]),'research_prediction_pct':safe(value),'status':'research_only'})
     write_json(monitor/'outlook.json',outlook)
@@ -136,7 +136,7 @@ def build(data,archive,work,source_dir,asof):
     reportdir.mkdir(parents=True,exist_ok=False); monitor.mkdir(parents=True,exist_ok=True); work.mkdir(parents=True,exist_ok=True)
     manifest=json.loads((data/'manifest.json').read_text(encoding='utf8')); assert manifest['as_of']==asof
     offers=pd.read_parquet(data/'weekly_offers.parquet'); features=pd.read_parquet(data/'valuation_scoring.parquet'); raw=pd.read_parquet(data/'transactions.parquet'); offers=offers[pd.to_datetime(offers.week_end).le(week)]
-    weekly,_=weekly_index(offers,work); coverage=pd.read_csv(work/'offer_coverage.csv',parse_dates=['week_end']); weekly.week_end=pd.to_datetime(weekly.week_end); current=weekly.iloc[-1]; assert current.week_end==week
+    weekly,_=weekly_index(offers,work,week); coverage=pd.read_csv(work/'offer_coverage.csv',parse_dates=['week_end']); weekly.week_end=pd.to_datetime(weekly.week_end); current=weekly.iloc[-1]; assert current.week_end==week
     safe_month,policy_month=transaction_maturity(raw,week); monthly,_,actual_maturity=transaction_index(raw,work,str((safe_month+pd.Timedelta(days=180)).date())); assert actual_maturity==str(safe_month.date())
     bundle=joblib.load(VALUATION); assert pd.Timestamp(bundle['as_of'])<=week
     result=screen_week(bundle,offers,features,week); assert len(result)==int(coverage.iloc[-1].observed_n) and result.unit_key.is_unique
@@ -149,7 +149,8 @@ def build(data,archive,work,source_dir,asof):
     if model_age>90: source_warn.append('Valuation release is more than 90 days old; verify individual references with current comparable data.')
     if (week-pd.Timestamp(bundle['train_cutoff'])).days>240: source_warn.append('Mature transaction training data are more than eight months behind the reporting week.')
     source_run=json.loads((source_dir/'last_run.json').read_text(encoding='utf8')) if (source_dir/'last_run.json').exists() else {}
-    if source_run.get('catalog_status') not in ['checked','success']: source_warn.append('Latest source catalog status: '+str(source_run.get('catalog_status','unknown')))
+    for key,label in [('catalog_status','Offer catalog'),('rcn_status','Transaction registry'),('archive_status','Municipal archive'),('wfs_status','RCN WFS')]:
+        if source_run.get(key) not in ['checked','success']: source_warn.append(label+' source status: '+str(source_run.get(key,'unknown')))
     index=pd.read_csv(work/'weekly_offer_index.csv'); panel=prepare_panel(offers,index); score_n,matured=research_monitor(panel,weekly,week,monitoring,monitor)
     priority=shortlist(result); watch=shortlist(result,watchlist=True); peer=shortlist(result,peer_comparison=True)
     candidate=public_candidates(result); public_payload=records(candidate.drop(columns=['unit_key']))
@@ -161,10 +162,10 @@ def build(data,archive,work,source_dir,asof):
     if old_reports:
         prev=json.loads(old_reports[-1].read_text(encoding='utf8')); prev_week=prev['as_of']; rec=weekly[weekly.week_end.eq(prev_week)]
         if len(rec) and prev['headline']['published_index'] is not None and pd.notna(rec.iloc[0].published_index): revision={'week':prev_week,'original_index':prev['headline']['published_index'],'recalculated_index':float(rec.iloc[0].published_index),'difference':float(rec.iloc[0].published_index-prev['headline']['published_index'])}
-    matched=current.matched_n; head={k:safe(current[k]) for k in ['published_index','published_1w_change_pct','published_4w_change_pct','published_13w_change_pct','published_52w_change_pct','matched_n','matched_developers','matched_current_share','ci_low_pct','ci_high_pct','status','current_median','raw_change_pct','new_ids','disappearing_ids','decrease_share','increase_share','unchanged_share']}
+    matched=current.matched_n; head={k:safe(current[k]) for k in ['published_index','segment','published_1w_change_pct','published_4w_change_pct','published_13w_change_pct','published_52w_change_pct','matched_n','matched_developers','matched_current_share','ci_low_pct','ci_high_pct','status','current_median','raw_change_pct','new_ids','disappearing_ids','decrease_share','increase_share','unchanged_share']}
     if current.status=='insufficient_support': head['published_1w_change_pct']=None;head['ci_low_pct']=None;head['ci_high_pct']=None
     quality_dict={k:safe(quality[k]) for k in ['observed_n','eligible_n','developers','known_district_share','explicit_apartment_share','derived_area_share','fresh_7_share','conflict_share']}
-    data_report={'as_of':asof,'published_at_utc':datetime.now(timezone.utc).isoformat(),'source_revision':manifest['data_revision'],'code_revision':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'workflow_run':str(__import__('os').environ.get('GITHUB_RUN_ID','local')),'coverage':quality_dict,'headline':head,'districts':records(d),'transaction':records(tx),'transaction_policy_through':str(policy_month.date()),'transaction_mature_through':actual_maturity,'model_counts':model_counts,'tier_counts':tier_counts,'priority_count':len(priority),'watchlist_count':len(watch),'peer_list_count':len(peer),'peer_candidates':int((result.eligible_priority&result.peer_gap.ge(.1)).sum()),'eligible_priority':int(result.eligible_priority.sum()),'model_as_of':bundle['as_of'],'training_cutoff':bundle['train_cutoff'],'model_age_days':model_age,'valuation_validation':records(val),'drivers':records(drivers),'price_cuts':int((result.change_4w_pct.le(-1)&result.eligible_priority).sum()),'price_cuts_comparable':int((result.change_4w_pct.notna()&result.eligible_priority).sum()),'warnings':source_warn,'revision':revision,'repricing_status':'research_only','outlook_status':'research_only','repricing_scored':score_n,'prospective_matured':bool(matured),'source_status':{k:source_run.get(k) for k in ['first_observed','last_observed','catalog_status','rcn_status','wfs_status']},'valuation_model_sha256':digest(VALUATION),'repricing_model_sha256':digest(REPRICING),'input_files':manifest['files']}
+    data_report={'as_of':asof,'published_at_utc':datetime.now(timezone.utc).isoformat(),'source_revision':manifest['data_revision'],'code_revision':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'workflow_run':str(__import__('os').environ.get('GITHUB_RUN_ID','local')),'coverage':quality_dict,'headline':head,'districts':records(d),'transaction':records(tx),'transaction_policy_through':str(policy_month.date()),'transaction_mature_through':actual_maturity,'model_counts':model_counts,'tier_counts':tier_counts,'priority_count':len(priority),'watchlist_count':len(watch),'peer_list_count':len(peer),'peer_candidates':int((result.eligible_priority&result.peer_gap.ge(.1)).sum()),'eligible_priority':int(result.eligible_priority.sum()),'model_as_of':bundle['as_of'],'training_cutoff':bundle['train_cutoff'],'model_age_days':model_age,'valuation_validation':records(val),'drivers':records(drivers),'price_cuts':int((result.change_4w_pct.le(-1)&result.eligible_priority).sum()),'price_cuts_comparable':int((result.change_4w_pct.notna()&result.eligible_priority).sum()),'warnings':source_warn,'revision':revision,'repricing_status':'research_only','outlook_status':'research_only','repricing_scored':score_n,'prospective_matured':bool(matured),'source_status':{k:source_run.get(k) for k in ['first_observed','last_observed','catalog_status','offers_status','rcn_status','archive_status','wfs_status']},'valuation_model_sha256':digest(VALUATION),'repricing_model_sha256':digest(REPRICING),'input_files':manifest['files']}
     write_json(reportdir/'report.json',safe(data_report)); write_json(reportdir/'candidates.json',public_payload)
     # Compact public evidence and private-labelled research artifacts are separated.
     for name in ['weekly_offer_index.csv','monthly_transaction_index.csv','district_weekly_links.csv','offer_coverage.csv']: shutil.copy2(work/name,reportdir/name)
@@ -180,6 +181,7 @@ def build(data,archive,work,source_dir,asof):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--data',type=Path,required=True);p.add_argument('--archive',type=Path,required=True);p.add_argument('--work',type=Path,required=True);p.add_argument('--source-dir',type=Path,required=True);p.add_argument('--as-of',required=True);a=p.parse_args();build(a.data,a.archive,a.work,a.source_dir,a.as_of)
+
 
 
 

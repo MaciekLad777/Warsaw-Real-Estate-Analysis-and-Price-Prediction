@@ -156,25 +156,34 @@ def sensitivity(m,a,b):
     return rows
 
 
-def weekly_index(d,out):
+def weekly_index(d,out,asof=None):
     d.week_end=pd.to_datetime(d.week_end); d.snapshot_date=pd.to_datetime(d.snapshot_date)
     assert not d.duplicated(['week_end','unit_key']).any()
     coverage=d.groupby('week_end').agg(observed_n=('unit_key','size'),developers=('developer_key','nunique'),explicit_apartment_share=('explicit_apartment','mean'),known_district_share=('district',lambda x:x.notna().mean()),derived_area_share=('area_derived','mean'),fresh_7_share=('source_age_days',lambda x:x.le(7).mean()),conflict_share=('latest_price_conflict','mean')).reset_index()
+    last=pd.Timestamp(asof) if asof else coverage.week_end.max()
+    calendar=pd.date_range(coverage.week_end.min(),last,freq='W-SUN')
+    coverage=coverage.set_index('week_end').reindex(calendar).rename_axis('week_end').reset_index()
+    coverage[['observed_n','developers']]=coverage[['observed_n','developers']].fillna(0).astype(int)
     d=prepare(d[eligible(d,'price_per_m2') & d.source_age_days.le(14) & ~d.latest_price_conflict & d.unit_key.notna() & d.developer_key.notna()],'price_per_m2')
     counts=d.groupby('week_end').size(); coverage['eligible_n']=coverage.week_end.map(counts).fillna(0)
     coverage.to_csv(out/'offer_coverage.csv',index=False)
-    by={w:g for w,g in d.groupby('week_end') if w>=BASE}; dates=sorted(by); assert dates[0]==BASE
+    by={w:g for w,g in d.groupby('week_end') if w>=BASE}; dates=list(pd.date_range(BASE,last,freq='W-SUN')); assert dates[0]==BASE and BASE in by
+    empty=d.iloc[0:0]
     assert len(by[BASE])>=1000 and by[BASE].developer_key.nunique()>=20
     changes=[{'week_end':BASE,'current_n':len(by[BASE]),'current_median':by[BASE].price_per_m2.median(),'status':'base'}]; senses=[]; district=[]; stress_rows=[]
     for prev,w in zip(dates,dates[1:]):
-        assert (w-prev).days==7
-        a,b=by[prev],by[w]; row,m=offer_link(a,b); changes.append({'week_end':w,**row})
+        a,b=by.get(prev,empty),by.get(w,empty)
+        if a.empty or b.empty:
+            changes.append({'week_end':w,'previous_n':len(a),'current_n':len(b),'previous_median':a.price_per_m2.median(),'current_median':b.price_per_m2.median(),'matched_n':0,'matched_developers':0,'status':'insufficient_support'})
+            continue
+        row,m=offer_link(a,b); changes.append({'week_end':w,**row})
         senses.extend([{'week_end':w,**r} for r in sensitivity(m,a,b)])
         for name in sorted(set(a.district)&set(b.district)-{'Unknown'}):
             aa=a[a.district.eq(name)]; bb=b[b.district.eq(name)]; mm=m[m.district_0.eq(name)&m.district_1.eq(name)]
             district.append({'week_end':w,'district':name,'previous_n':len(aa),'current_n':len(bb),'median':bb.price_per_m2.median(),**matched_metrics(mm,aa,bb,False)})
         print(w.date(),len(a),len(b),row['matched_n'],round(row['matched_change_pct'],4),row['status'],flush=True)
-    for w in [dates[0],dates[len(dates)//2],dates[-1]]:
+    observed=sorted(by)
+    for w in dict.fromkeys([observed[0],observed[len(observed)//2],observed[-1]]):
         stress_rows.extend([{'period':w,**x} for x in stress(by[w])])
     changes=pd.DataFrame(changes); curves=chain(changes,['raw_change_pct','stratified_change_pct','hedonic_change_pct','matched_change_pct'])
     # The research curves retain links, while the publishable series enforces the gate and records segments.
@@ -184,9 +193,10 @@ def weekly_index(d,out):
     curves['published_1w_change_pct']=curves.matched_change_pct.where(curves.status.isin(['ok','caution_low_overlap']))
     assert curves.iloc[0].published_index==100
     # Prefix recomputation verifies that historical links require no later observations.
-    check,_=offer_link(by[dates[-3]],by[dates[-2]])
-    np.testing.assert_allclose(check['matched_change_pct'],curves.iloc[-2].matched_change_pct,atol=1e-12)
-    np.testing.assert_allclose(check['hedonic_change_pct'],curves.iloc[-2].hedonic_change_pct,atol=1e-12)
+    if len(dates)>=3 and dates[-3] in by and dates[-2] in by:
+        check,_=offer_link(by[dates[-3]],by[dates[-2]])
+        np.testing.assert_allclose(check['matched_change_pct'],curves.iloc[-2].matched_change_pct,atol=1e-12)
+        np.testing.assert_allclose(check['hedonic_change_pct'],curves.iloc[-2].hedonic_change_pct,atol=1e-12)
     curves.to_csv(out/'weekly_offer_index.csv',index=False); pd.DataFrame(senses).to_csv(out/'weekly_sensitivity.csv',index=False)
     district=pd.DataFrame(district); district['published_change_pct']=district.matched_change_pct.where(district.status.isin(['ok','caution_low_overlap']))
     district.to_csv(out/'district_weekly_links.csv',index=False)
@@ -252,7 +262,7 @@ def main(data,out,asof):
     out.mkdir(parents=True,exist_ok=True)
     offers=pd.read_parquet(data/'weekly_offers.parquet')
     offers=offers[pd.to_datetime(offers.week_end).le(pd.Timestamp(asof))]
-    weekly,stress1=weekly_index(offers,out)
+    weekly,stress1=weekly_index(offers,out,asof)
     del offers
     monthly,stress2,mature=transaction_index(pd.read_parquet(data/'transactions.parquet'),out,asof)
     summary={'as_of':asof,'source_revision':json.loads((data/'manifest.json').read_text())['data_revision'],'code_revision':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),

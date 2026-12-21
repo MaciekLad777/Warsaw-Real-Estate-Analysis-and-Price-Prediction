@@ -18,7 +18,11 @@ def metrics(g):
 
 
 def forecast(w,i,h,method):
-    r=w.log_return.iloc[1:i+1].dropna(); current=w.iloc[i]
+    current=w.iloc[i]
+    if pd.isna(current.segment): return np.nan
+    history=w.iloc[:i+1]; history=history[history.segment.eq(current.segment)]
+    r=history.log_return.dropna()
+    if method!='no-change' and len(r)<max(h,2): return np.nan
     if method=='no-change': return 0.
     if method=='mean-drift': return 100*np.expm1(h*r.mean())
     if method=='momentum': return 100*np.expm1(r.tail(h).sum())
@@ -27,7 +31,7 @@ def forecast(w,i,h,method):
         model=Ridge(alpha=1e-5).fit(r.iloc[:-1].to_numpy().reshape(-1,1),r.iloc[1:]); value=r.iloc[-1]; predictions=[]
         for _ in range(h): value=float(model.predict([[value]])[0]); predictions.append(value)
         return 100*np.expm1(sum(predictions))
-    fields=['last_return','four_return','eight_return','cut_share','increase_share']; train=w.iloc[:i-h+1].dropna(subset=fields+['target'])
+    fields=['last_return','four_return','eight_return','cut_share','increase_share']; train=w.iloc[:i-h+1]; train=train[train.segment.eq(current.segment)].dropna(subset=fields+['target'])
     if len(train)<12:return np.nan
     model=make_pipeline(StandardScaler(),Ridge(alpha=10)); model.fit(train[fields],train.target); return float(model.predict(current[fields].to_frame().T.astype(float))[0])
 
