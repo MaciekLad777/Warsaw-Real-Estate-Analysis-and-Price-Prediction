@@ -24,12 +24,13 @@ def render_report(reportdir,edition='weekly'):
     for asset in ASSETS:
         shutil.copy2(ROOT/'REPORTS'/asset,reportdir/asset)
     revision=subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip()
-    hashes={'report.json':hashlib.sha256(data_file.read_bytes()).hexdigest()}
+    # Git stores canonical LF text; Windows worktree conversion must not change the recorded digest.
+    hashes={'report.json':hashlib.sha256(data_file.read_bytes().replace(b'\r\n',b'\n')).hexdigest()}
     for name in ('candidates.json','index.html',*ASSETS):
         path=reportdir/name
-        if path.exists(): hashes[name]=hashlib.sha256(path.read_bytes()).hexdigest()
+        if path.exists(): hashes[name]=hashlib.sha256(path.read_bytes().replace(b'\r\n',b'\n')).hexdigest()
     (reportdir/'presentation-revision.txt').write_text(
-        f'Presentation code revision: {revision}\nAnalysis revision: {data["code_revision"]}\nEdition: {edition}\n'
+        f'Presentation code revision: {revision}\nAnalysis revision: {data["code_revision"]}\nEdition: {edition}\nText SHA-256 uses canonical LF line endings.\n'
         +''.join(f'{name}: {digest}\n' for name,digest in hashes.items()),encoding='utf-8')
 
 
