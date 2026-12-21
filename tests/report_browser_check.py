@@ -19,7 +19,7 @@ def verify(url, output, browser_path=None):
         page.wait_for_function("!document.getElementById('asking-chart').hidden && !document.getElementById('deed-chart').hidden")
         assert 'frozen product demonstration' in page.locator('#edition-label').inner_text().lower()
         assert page.locator('[data-mode=peer]').get_attribute('aria-pressed')=='true'
-        rows=page.request.get(url+'/demo/2026-12-20/candidates.json').json()
+        rows=page.evaluate("async () => { const response=await fetch('candidates.json'); if (!response.ok) throw new Error('Candidate data unavailable'); return response.json(); }")
         expected=[x for x in rows if x.get('peer_signal')=='concordant']
         assert len(expected)==62
         assert '62 matching observations' in page.locator('#result-count').inner_text()
