@@ -2,6 +2,7 @@ name: Warsaw market data
 on:
   schedule:
     - cron: '23 7 * * *'
+    - cron: '23 16 * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -46,7 +47,7 @@ jobs:
           mode="$MODE"
           for chunk in 1 2 3 4 5; do
             python live_data/update.py --data market-data --mode "$mode" --batch-size 500
-            git -C market-data add asking rcn last_run.json
+            git -C market-data add asking rcn last_run.json source_health.json
             if [ -f market-data/last_daily_check.json ]; then git -C market-data add last_daily_check.json; fi
             if ! git -C market-data diff --cached --quiet; then
               git -C market-data commit -m "Market data checkpoint $GITHUB_RUN_ID/$chunk"
@@ -61,10 +62,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run warsaw-market.yml --ref main -f mode=backfill
       - name: Surface upstream source failure
-        if: steps.ingest.outputs.rcn_status == 'failed' || steps.ingest.outputs.catalog_status == 'failed'
+        if: steps.ingest.outputs.rcn_status != 'checked' || steps.ingest.outputs.offers_status != 'checked'
         run: exit 1
       - name: Audit completed historical catalog
-        if: steps.ingest.outputs.more == 'false'
+        if: always() && steps.ingest.outcome == 'success' && steps.ingest.outputs.more == 'false'
         run: |
           python -m pip install 'duckdb>=1.2,<2'
           python live_data/audit_market.py --data market-data --out market-data/audit
@@ -73,3 +74,4 @@ jobs:
             git -C market-data commit -m "Completed history quality audit $GITHUB_RUN_ID"
             git -C market-data push origin HEAD:market-data
           fi
+

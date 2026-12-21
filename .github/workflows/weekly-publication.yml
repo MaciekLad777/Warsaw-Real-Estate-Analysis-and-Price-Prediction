@@ -2,6 +2,7 @@ name: Publish Warsaw weekly market intelligence
 on:
   schedule:
     - cron: '37 9 * * 1'
+    - cron: '47 18 * * *'
   workflow_dispatch:
     inputs:
       as_of:
@@ -20,6 +21,8 @@ jobs:
     permissions:
       contents: write
       pages: read
+    outputs:
+      failed: ${{ steps.health.outputs.failed }}
     env:
       WEEKLY_DUCKDB_MEMORY: 6GB
       REQUESTED_WEEK: ${{ inputs.as_of }}
@@ -61,19 +64,23 @@ jobs:
         working-directory: project
         run: pip install -r ANALYTICS/requirements.txt -r ANALYTICS/requirements-valuation.txt
       - name: Rebuild latest as-of data foundation
+        id: foundation
+        continue-on-error: true
         if: steps.vintage.outputs.exists != 'true'
         working-directory: project
         env:
           WEEK: ${{ steps.vintage.outputs.week }}
         run: python -m ANALYTICS.prepare_data --data ../market-data --out ../foundation --as-of "$WEEK"
       - name: Integrate models, validate and render report
-        if: steps.vintage.outputs.exists != 'true'
+        id: integration
+        continue-on-error: true
+        if: steps.vintage.outputs.exists != 'true' && steps.foundation.outcome == 'success'
         working-directory: project
         env:
           WEEK: ${{ steps.vintage.outputs.week }}
         run: python -m ANALYTICS.weekly_report --data ../foundation --archive ../report-history --work ../generated-weekly --source-dir ../market-data --as-of "$WEEK"
       - name: Preserve immutable published vintage and monitoring records
-        if: steps.vintage.outputs.exists != 'true'
+        if: steps.integration.outcome == 'success'
         working-directory: report-history
         env:
           WEEK: ${{ steps.vintage.outputs.week }}
@@ -86,7 +93,7 @@ jobs:
             git push origin HEAD:weekly-reports
           fi
       - name: Upload weekly analytical output
-        if: steps.vintage.outputs.exists != 'true'
+        if: steps.integration.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: weekly-analytics-${{ steps.vintage.outputs.week }}
@@ -95,10 +102,40 @@ jobs:
             foundation/manifest.json
             report-history/monitoring/${{ steps.vintage.outputs.week }}/
           retention-days: 90
+      - name: Record current source health and publication status
+        id: health
+        if: always() && steps.vintage.outcome == 'success'
+        env:
+          WEEK: ${{ steps.vintage.outputs.week }}
+          EXISTS: ${{ steps.vintage.outputs.exists }}
+          INTEGRATION: ${{ steps.integration.outcome }}
+        run: |
+          # Discard partial generated files by using a fresh checkout of the archived branch.
+          git -C report-history fetch origin weekly-reports
+          git -C report-history checkout --detach origin/weekly-reports
+          mkdir -p committed-site
+          git -C report-history archive HEAD site | tar -x -C committed-site
+          if [ "$EXISTS" = true ]; then outcome=archive_preserved
+          elif [ "$INTEGRATION" = success ] && [ -f "committed-site/site/weeks/$WEEK/report.json" ]; then outcome=published
+          else outcome=build_failed; fi
+          python project/ANALYTICS/service_health.py --site committed-site/site --source-dir market-data --requested "$WEEK" --outcome "$outcome"
+          git -C report-history config user.name 'github-actions[bot]'
+          git -C report-history config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          cp committed-site/site/service-status.json report-history/site/service-status.json
+          git -C report-history add site/service-status.json
+          if ! git -C report-history diff --cached --quiet; then
+            git -C report-history commit -m "Record weekly service health $GITHUB_RUN_ID"
+            git -C report-history push origin HEAD:weekly-reports
+          fi
+          if [ "$outcome" = build_failed ]; then echo 'failed=true' >> "$GITHUB_OUTPUT"; else echo 'failed=false' >> "$GITHUB_OUTPUT"; fi
+      - name: Export only committed report files
+        run: |
+          mkdir -p publication-site
+          git -C report-history archive HEAD site | tar -x -C publication-site
       - name: Upload static report and archive for Pages
         uses: actions/upload-pages-artifact@v3
         with:
-          path: report-history/site
+          path: publication-site/site
   deploy:
     needs: build
     runs-on: ubuntu-latest
@@ -112,3 +149,7 @@ jobs:
       - name: Publish report on GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Surface a failed analytical refresh after preserving the public report
+        if: needs.build.outputs.failed == 'true'
+        run: exit 1
+

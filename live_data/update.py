@@ -23,6 +23,7 @@ from urllib3.util.retry import Retry
 from parse_primary import read, normalize
 from parse_rcn import parse_archive
 from wfs_rcn import update_wfs
+from source_health import atomic_json, load_health, due, check, report_status
 
 API = 'https://api.dane.gov.pl'
 RCN_PAGE = 'https://architektura.um.warszawa.pl/udostepniane-dane-rcn1'
@@ -247,6 +248,7 @@ def main():
     parser.add_argument('--data', type=Path, required=True)
     parser.add_argument('--mode', choices=['daily','backfill'], required=True)
     parser.add_argument('--batch-size', type=int, default=2500)
+    parser.add_argument('--force-check', action='store_true', help='Repeat successful source checks today')
     args = parser.parse_args()
     data = args.data.resolve()
     catalog_path = data/'asking/catalog.parquet'
@@ -260,45 +262,38 @@ def main():
             pq.write_table(pq.read_table(path).cast(schema), path)
     daily_marker = data/'last_daily_check.json'
     today = str(date.today())
-    daily_due = args.mode == 'daily' or not daily_marker.exists() or json.loads(daily_marker.read_text(encoding='utf-8')).get('date') != today
-    catalog_status = 'not_checked'
-    if daily_due:
-        try:
-            catalog = refresh_catalog(catalog, data)
-            catalog.to_parquet(catalog_path,index=False)
-            catalog_status = 'checked'
-        except Exception as exc:
-            catalog_status = 'failed'
-            print(f'::error::Catalog refresh failed: {type(exc).__name__}: {exc}', flush=True)
+    health = load_health(data)
+    if due(health, 'catalog', today, args.force_check):
+        def refresh_and_save():
+            refreshed = refresh_catalog(catalog, data)
+            temporary = catalog_path.with_suffix('.tmp')
+            refreshed.to_parquet(temporary, index=False)
+            temporary.replace(catalog_path)
+            return refreshed
+        ok, refreshed = check(health, 'catalog', refresh_and_save)
+        if ok:
+            catalog = refreshed
+            atomic_json(daily_marker, {'date': today, 'catalog': 'checked', 'rcn': health['rcn_wfs']['status']})
     run_id = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%f')
-    more = process_batch(data,catalog,args.batch_size,run_id)
-    rcn_status = 'not_checked'
-    archive_status = 'not_checked'
-    wfs_status = 'not_checked'
-    if daily_due:
-        try:
-            update_rcn(data)
-            archive_status = 'checked'
-        except Exception as exc:
-            archive_status = 'unavailable'
-            print(f'::warning::RCN ZIP check unavailable: {type(exc).__name__}: {exc}', flush=True)
-        try:
-            update_wfs(data, get)
-            wfs_status = 'checked'
-        except Exception as exc:
-            wfs_status = 'failed'
-            print(f'::error::RCN WFS failed: {type(exc).__name__}: {exc}', flush=True)
-        rcn_status = 'checked' if wfs_status == 'checked' else 'failed'
-    if daily_due and catalog_status == 'checked' and rcn_status == 'checked':
-        daily_marker.write_text(json.dumps({'date':today,'catalog':catalog_status,'rcn':rcn_status}),encoding='utf-8')
+    batch_ok, pending = check(health, 'offer_batch', lambda: process_batch(data, catalog, args.batch_size, run_id))
+    more = bool(pending) if batch_ok else False
+    if due(health, 'rcn_archive', today, args.force_check):
+        check(health, 'rcn_archive', lambda: update_rcn(data))
+    if due(health, 'rcn_wfs', today, args.force_check):
+        check(health, 'rcn_wfs', lambda: update_wfs(data, get))
+    atomic_json(data/'source_health.json', health)
+    catalog_status = health['catalog']['status']
+    archive_status = health['rcn_archive']['status']
+    wfs_status = health['rcn_wfs']['status']
+    offers_status, rcn_status = report_status(health)
     ledger = pd.concat([pd.read_parquet(f) for f in (data/'asking/resources').glob('*.parquet')],ignore_index=True)
     ledger = ledger.sort_values('attempt').drop_duplicates('resource_id',keep='last')
     warsaw = ledger[ledger.warsaw_rows.gt(0)]
     dated = warsaw[warsaw.date.le(today)]
-    status = dict(run_id=run_id, mode=args.mode, catalog_resources=len(catalog), attempted_resources=len(ledger), unattempted_resources=int((~catalog.resource_id.isin(ledger.resource_id)).sum()), status_counts=ledger.status.value_counts().to_dict(), warsaw_resources=len(warsaw), warsaw_datasets=int(warsaw.dataset_id.nunique()), first_observed=str(dated.date.min()), last_observed=str(dated.date.max()), future_dated_resources=int(warsaw.date.gt(today).sum()), more=bool(more), rcn_status=rcn_status, archive_status=archive_status, wfs_status=wfs_status, catalog_status=catalog_status)
-    (data/'last_run.json').write_text(json.dumps(status,indent=2),encoding='utf-8')
+    status = dict(run_id=run_id, mode=args.mode, catalog_resources=len(catalog), attempted_resources=len(ledger), unattempted_resources=int((~catalog.resource_id.isin(ledger.resource_id)).sum()), status_counts=ledger.status.value_counts().to_dict(), warsaw_resources=len(warsaw), warsaw_datasets=int(warsaw.dataset_id.nunique()), first_observed=str(dated.date.min()), last_observed=str(dated.date.max()), future_dated_resources=int(warsaw.date.gt(today).sum()), more=bool(more), offers_status=offers_status, rcn_status=rcn_status, archive_status=archive_status, wfs_status=wfs_status, catalog_status=catalog_status)
+    atomic_json(data/'last_run.json', status)
     if os.environ.get('GITHUB_OUTPUT'):
-        with open(os.environ['GITHUB_OUTPUT'],'a') as out: print(f'more={str(bool(more)).lower()}',file=out); print(f'rcn_status={rcn_status}',file=out); print(f'catalog_status={catalog_status}',file=out)
+        with open(os.environ['GITHUB_OUTPUT'],'a') as out: print(f'more={str(bool(more)).lower()}',file=out); print(f'rcn_status={rcn_status}',file=out); print(f'catalog_status={catalog_status}',file=out); print(f'offers_status={offers_status}',file=out)
 
 
 if __name__ == '__main__':
