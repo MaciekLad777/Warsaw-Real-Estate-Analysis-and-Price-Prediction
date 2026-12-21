@@ -1,0 +1,95 @@
+name: Revalidate price cuts and market outlook
+on:
+  push:
+    branches: [weekly-intelligence]
+    paths:
+      - '.github/workflows/predictive-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: predictive-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      WEEKLY_DUCKDB_MEMORY: 6GB
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r ANALYTICS/requirements.txt -r ANALYTICS/requirements-valuation.txt
+      - run: python -m unittest discover -s tests -p test_predictive_validation.py -v
+      - name: Validate source-date and exact-calendar boundaries
+        run: |
+          python - <<'PY'
+          import pandas as pd,numpy as np
+          from ANALYTICS.repricing_model import label_panel
+          from ANALYTICS.market_outlook import forecast_frame,forecast
+          dates=pd.date_range('2026-01-04',periods=5,freq='W-SUN')
+          rows=pd.DataFrame({'unit_key':'a','developer_key':'d','week_end':dates,'snapshot_date':[dates[0],dates[1],dates[1],dates[3],dates[4]],'area_m2':50.,'price_per_m2':[10000,10000,10000,10000,10000]})
+          p=label_panel(rows,dates[-1])
+          assert p.iloc[0].followup_weeks==4 and p.iloc[0].distinct_followup_snapshots==3
+          assert not p.iloc[0].full_distinct_followup and p.iloc[0].label==0
+          rows.loc[4,'price_per_m2']=9800
+          assert label_panel(rows,dates[-1]).iloc[0].label==1
+          assert pd.isna(label_panel(rows,dates[-2]).iloc[0].label)
+          w=pd.DataFrame({'week_end':pd.date_range('2026-01-04',periods=20,freq='W-SUN'),'segment':1,'published_index':np.arange(100,120),'decrease_share':.01,'increase_share':.02})
+          w=w.drop(index=5)
+          f=forecast_frame(w,4)
+          assert len(f)==20 and pd.isna(f.loc[2,'target'])
+          assert pd.notna(f.loc[6,'target']) and np.isnan(forecast(f,7,4,'ar1'))
+          print('Repeated snapshot, immature label and missing calendar week correctly handled.')
+          PY
+      - name: Retrieve frozen input
+        id: foundation
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: weekly-data-foundation-2026-12-20
+          path: generated-data
+          run-id: 50638991822
+          github-token: ${{ github.token }}
+      - uses: actions/checkout@v4
+        if: steps.foundation.outcome != 'success'
+        with:
+          ref: 399ae1ed70a42d4d851a9fcbce94971aee2c3bfe
+          path: market-data
+      - name: Rebuild pinned data if needed
+        if: steps.foundation.outcome != 'success'
+        run: python -m ANALYTICS.prepare_data --data market-data --out generated-data --as-of 2026-12-20
+      - name: Retrieve original Stage 5 predictions
+        id: original
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: repricing-outlook-research-2026-12-20
+          path: prior-research
+          run-id: 50653870394
+          github-token: ${{ github.token }}
+      - name: Reproduce heldout predictions if artifact expired
+        if: steps.original.outcome != 'success'
+        run: python -m ANALYTICS.repricing_research --data generated-data --index docs/evidence/market_index/weekly_offer_index.csv --out prior-research/repricing --as-of 2026-12-20
+      - name: Revalidate predictive research
+        run: python -m ANALYTICS.predictive_audit --data generated-data --index docs/evidence/market_index/weekly_offer_index.csv --prior prior-research/repricing/holdout_predictions.parquet --out predictive-results
+      - name: Preserve audit evidence
+        run: |
+          mkdir -p docs/evidence/predictive_validation
+          cp predictive-results/*.csv predictive-results/*.json docs/evidence/predictive_validation/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/evidence/predictive_validation
+          if ! git diff --cached --quiet; then
+            git commit -m "Record predictive validation research $GITHUB_RUN_ID"
+            git push origin HEAD:weekly-intelligence
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: predictive-audit-2026-12-20
+          path: predictive-results/
+          retention-days: 30
