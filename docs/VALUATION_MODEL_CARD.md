@@ -81,3 +81,5 @@ python -m ANALYTICS.score_valuation --model MODEL/weekly_valuation/valuation_mod
 
 The model is frozen prior to later weekly product integration. Weekly scoring and retraining have separate schedules; a newer data revision can be scored with this bundle while its age is reported. Any retraining requires rolling validation and an updated model manifest.
 
+
+The [valuation monitoring and refresh policy](VALUATION_MONITORING_FINDINGS.md) documents the scheduled weekly diagnostics, retrospective cadence comparison and release-review gate.

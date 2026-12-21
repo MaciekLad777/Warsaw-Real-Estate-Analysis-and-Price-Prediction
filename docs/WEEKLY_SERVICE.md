@@ -73,3 +73,5 @@ The complete cloud run [50659245550](https://github.com/MaciekLad777/Warsaw-Real
 
 Operational reliability and outage/recovery tests are documented in [OPERATIONAL_RELIABILITY.md](OPERATIONAL_RELIABILITY.md). The public report displays independent current source checks and the archived analytical cutoff.
 
+
+The [valuation monitoring and refresh policy](VALUATION_MONITORING_FINDINGS.md) adds weekly input-distribution diagnostics and post-release mature deed performance with explicit pending status. Every new vintage records the active model hash, coverage flags and review decision. The model remains frozen until a separately reviewed challenger release.

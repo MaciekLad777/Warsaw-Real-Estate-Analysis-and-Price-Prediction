@@ -114,3 +114,5 @@ The [Stage 6 opportunity screen](docs/OPPORTUNITY_FINDINGS.md) turns valuation a
 
 **Local comparable refinement.** [Executed notebook](NOTEBOOKS/08_Local_Comparable_Validation.ipynb) and [methodology and validation](docs/LOCAL_PEERS_FINDINGS.md) compare five reference methods, combine independent local seller comparisons with the transaction-equivalent valuation, and expose the [diversified buyer shortlist](docs/evidence/local_peers/concordant_shortlist.csv) and divergent local price context separately. The weekly service uses the selected 2 km reference.
 
+**Valuation MLOps.** [Monitoring and refresh strategy](docs/VALUATION_MONITORING_FINDINGS.md) and [executed replay notebook](NOTEBOOKS/09_Valuation_Monitoring.ipynb) compare frozen, semiannual and quarterly fits, distinguish weekly offer-input diagnostics from delayed deed error, and define a guarded champion–challenger review with immutable model releases.
+

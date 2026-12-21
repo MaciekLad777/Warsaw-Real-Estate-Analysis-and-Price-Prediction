@@ -2,8 +2,10 @@ import unittest
 import numpy as np
 import pandas as pd
 from ANALYTICS.valuation_monitor import (
-    FEATURES,CATEGORIES,score_health,population_stability,quality_flags,persistent_flags,review_decision,metrics,cohort_metrics
+    FEATURES,CATEGORIES,score_health,population_stability,quality_flags,persistent_flags,review_decision,metrics,cohort_metrics,post_release_population,evaluate_deeds
 )
+
+from ANALYTICS.valuation_challenger import review_window, release_gate
 
 class MonitoringTests(unittest.TestCase):
     def fixture(self):
@@ -47,6 +49,10 @@ class MonitoringTests(unittest.TestCase):
         self.assertEqual(persistent_flags([row('2027-01'),row('2027-02',supported=False)]),[])
         self.assertEqual(persistent_flags([row('2027-01'),row('2027-02','mae_increase')]),[])
         self.assertEqual(len(persistent_flags([row('2027-01'),row('2027-02')])),1)
+    def test_review_clears_after_recovery(self):
+        def row(month,flags):
+            return {'month':month,'segment':'geo/primary','district':None,'supported':True,'flags':flags}
+        self.assertEqual(persistent_flags([row('2027-01',['systematic_bias']),row('2027-02',['systematic_bias']),row('2027-03',[])]),[])
     def test_review_requires_new_mature_data(self):
         b={'as_of':'2026-12-20','train_cutoff':'2026-05-31'}
         self.assertEqual(review_decision(b,'2026-12-20','2026-05-31',[],[])['status'],'monitoring')
@@ -54,5 +60,36 @@ class MonitoringTests(unittest.TestCase):
         decision=review_decision(b,'2027-03-28','2026-08-31',[],[])
         self.assertEqual(decision['status'],'challenger_review_due')
         self.assertFalse(decision['automatic_promotion'])
+
+    def test_delayed_outcome_selection(self):
+        dates=['2026-12-31','2027-01-01','2027-01-31','2027-02-01','2027-02-28']
+        raw=pd.DataFrame({'transaction_key':list('abcde'),'deed_date':dates,
+                          'strict_eligible':True,'district':'Wola','market':'primary',
+                          'longitude':21.,'latitude':52.2,'target_price_per_m2':10000.,
+                          **{k:50. for k in FEATURES}})
+        bundle={'as_of':'2026-12-20','districts':['Wola']}
+        self.assertEqual(post_release_population(bundle,raw,'2027-02-10').transaction_key.tolist(),['b','c'])
+        self.assertEqual(post_release_population(bundle,raw,'2027-02-28').transaction_key.tolist(),['b','c','d','e'])
+        rows,predictions=evaluate_deeds(bundle,raw,'2026-12-31')
+        self.assertEqual(rows,[])
+        self.assertTrue(predictions.empty)
+        raw.loc[1,'strict_eligible']=False
+        self.assertEqual(post_release_population(bundle,raw,'2027-01-31').transaction_key.tolist(),['c'])
+    def test_challenger_window_excludes_release_and_training_dates(self):
+        bundle={'as_of':'2026-12-20','train_cutoff':'2026-05-31'}
+        self.assertIsNone(review_window(bundle,'2026-05-31'))
+        self.assertIsNone(review_window(bundle,'2027-03-31'))
+        window=review_window(bundle,'2027-06-30')
+        self.assertEqual(window['origin'],'2027-04-01')
+        self.assertLess(window['candidate_train_cutoff'],window['origin'])
+    def test_challenger_promotion_guards(self):
+        old={'mae_pln_m2':2000,'median_bias_pct':1,'coverage_80':.81,'coverage_90':.91}
+        new={**old,'mae_pln_m2':1800}
+        rows=[{'segment':s,'supported':True,'champion':old,'challenger':new.copy(),'paired':{'ci_high_pln_m2':-30}}
+              for s in ('geo/primary','geo/secondary','district/primary')]
+        self.assertTrue(release_gate(rows)['pass'])
+        rows[1]['challenger']['mae_pln_m2']=2200
+        self.assertFalse(release_gate(rows)['pass'])
+        self.assertFalse(release_gate(rows[:2])['pass'])
 
 if __name__=='__main__': unittest.main()

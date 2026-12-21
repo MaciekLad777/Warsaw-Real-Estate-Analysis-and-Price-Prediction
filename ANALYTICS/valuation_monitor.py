@@ -128,11 +128,12 @@ def persistent_flags(rows):
     events=[]
     for segment in HOLDOUT:
         group=sorted((r for r in rows if r['district'] is None and r['segment']==segment),key=lambda r:r['month'])
-        for a,b in zip(group,group[1:]):
-            if pd.Period(b['month'],freq='M').ordinal-pd.Period(a['month'],freq='M').ordinal!=1: continue
-            common=sorted(set(a['flags'])&set(b['flags']))
-            if a['supported'] and b['supported'] and common:
-                events.append({'segment':segment,'months':[a['month'],b['month']],'flags':common})
+        if len(group)<2: continue
+        a,b=group[-2:]
+        if pd.Period(b['month'],freq='M').ordinal-pd.Period(a['month'],freq='M').ordinal!=1: continue
+        common=sorted(set(a['flags'])&set(b['flags']))
+        if a['supported'] and b['supported'] and common:
+            events.append({'segment':segment,'months':[a['month'],b['month']],'flags':common})
     return events
 
 
@@ -154,14 +155,23 @@ def review_decision(bundle,week,maturity,rows,drift_flags):
             'reasons':reasons,'persistent_flags':persistent,'automatic_promotion':False}
 
 
+def post_release_population(bundle, raw, maturity):
+    first=pd.Timestamp(bundle['as_of']).to_period('M').end_time.normalize()+pd.Timedelta(days=1)
+    last=pd.Timestamp(maturity).normalize()
+    if not last.is_month_end:
+        last=last-pd.offsets.MonthEnd(1)
+    data=deed_population(raw)
+    return data[data.valuation_date.between(first,last) & data.district.isin(bundle['districts'])]
+
+
 def evaluate_deeds(bundle,raw,maturity):
     """Frozen-model replay on previously unseen deed dates after release.
     This is delayed retrospective evaluation, not linked offer-sale outcomes.
     """
+    data=post_release_population(bundle,raw,maturity)
+    if data.empty:
+        return [],pd.DataFrame()
     from .valuation_research import intervals
-    first=pd.Timestamp(bundle['as_of']).to_period('M').end_time.normalize()+pd.Timedelta(days=1)
-    data=deed_population(raw)
-    data=data[data.valuation_date.between(first,pd.Timestamp(maturity)) & data.district.isin(bundle['districts'])]
     parts=[]
     for mode in ('geo','district'):
         cohort=data if mode=='geo' else data[data.market.eq('primary')]
