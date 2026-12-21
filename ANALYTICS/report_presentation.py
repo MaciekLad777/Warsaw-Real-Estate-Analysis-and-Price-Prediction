@@ -19,7 +19,7 @@ def render_report(reportdir,edition='weekly'):
         raise ValueError('Unknown presentation edition')
     template=(ROOT/'REPORTS/weekly.html').read_text(encoding='utf-8')
     payload=json.dumps(data,ensure_ascii=False,allow_nan=False).replace('<','\\u003c')
-    page=template.replace('@@REPORT_DATA@@',payload).replace('@@WEEK@@',html.escape(data['as_of'])).replace('@@EDITION@@',edition)
+    page=template.replace('@@WEEK@@',html.escape(data['as_of'])).replace('@@EDITION@@',edition).replace('@@REPORT_DATA@@',payload)
     (reportdir/'index.html').write_text(page,encoding='utf-8')
     for asset in ASSETS:
         shutil.copy2(ROOT/'REPORTS'/asset,reportdir/asset)

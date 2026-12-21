@@ -1,0 +1,22 @@
+{
+  "frozen_concordant_units": 62,
+  "initial_diversified_count": 7,
+  "example_matched_units": 27,
+  "example_diversified_count": 7,
+  "verified": [
+    "peer view",
+    "legacy view",
+    "budget/area filters",
+    "invalid and empty states",
+    "sort",
+    "CSV row equivalence",
+    "comparison selection and three-unit cap",
+    "show more",
+    "copied link and shareable query restoration",
+    "chart keyboard and toggles",
+    "district navigation",
+    "mobile overflow",
+    "archive navigation",
+    "fetch failure fallback"
+  ]
+}

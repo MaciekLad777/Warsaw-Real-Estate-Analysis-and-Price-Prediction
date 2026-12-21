@@ -118,3 +118,5 @@ The [Stage 6 opportunity screen](docs/OPPORTUNITY_FINDINGS.md) turns valuation a
 
 **Predictive model audit.** [Executed validation notebook](NOTEBOOKS/10_Predictive_Validation.ipynb) and [decision record](docs/PREDICTIVE_VALIDATION_FINDINGS.md) correct score ties, assess missing outcomes and dependent forecast horizons, and compare recency-based probability and robust drift challengers. The automated service accumulates prospective evidence before a predictive feature can be released.
 
+**Buyer-facing product.** [Open the interactive product demonstration](https://macieklad777.github.io/Warsaw-Real-Estate-Analysis-and-Price-Prediction/demo/2026-12-20/) and [review the design and browser validation](docs/PRODUCT_UX.md). The report supports budget/area/district search, three-property comparison, local and modeled price evidence, useful uncertainty ranges, shareable filters, CSV exports and interactive index charts.
+

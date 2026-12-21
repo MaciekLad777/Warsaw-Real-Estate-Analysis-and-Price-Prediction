@@ -233,3 +233,5 @@ tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {html{scroll-behavior:auto}*{transition:none!important}}
 
 .demo-preview-note{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 15px;background:#e6f4ee;border:1px solid #afcfbb;border-radius:9px;margin-top:12px;font-size:13px;color:#315d4a}.demo-preview-note .text-link{font-weight:700;white-space:nowrap}.compare-table th small{display:block;color:var(--muted);font-weight:450;margin-top:2px}.compare-table th .remove-compare{display:block;margin-top:4px}@media(max-width:540px){.demo-preview-note{align-items:flex-start;flex-direction:column}}
+
+@media(max-width:360px){.ask-row,.offer-metrics{grid-template-columns:1fr}.wordmark{font-size:11px}.range-header{flex-wrap:wrap}.kpi strong{font-size:22px}}

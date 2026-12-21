@@ -31,6 +31,7 @@ def verify(url, output, browser_path=None):
         expected=[x for x in expected if x['total_price_reference']<=800000 and 40<=x['area_m2']<=80]
         assert expected
         assert f'{len(expected)} matching observations' in page.locator('#result-count').inner_text()
+        example_diversified=page.locator('.offer').count()
         page.locator('#diversify-filter').uncheck()
         page.locator('#sort-filter').select_option('price')
         assert page.locator('.offer').count()==min(len(expected),12)
@@ -47,12 +48,15 @@ def verify(url, output, browser_path=None):
         page.wait_for_function("document.getElementById('search-feedback').textContent.length > 0")
         link=page.evaluate('navigator.clipboard.readText()')
         assert 'view=peer' in link and 'budget=800000' in link
-        page.locator('.compare-toggle').nth(0).check();page.locator('.compare-toggle').nth(1).check()
+        page.locator('.compare-toggle').nth(0).check();page.locator('.compare-toggle').nth(11).check()
         assert page.locator('#comparison-tray').is_visible()
         assert page.locator('#compare-count').inner_text()=='2 / 3'
         assert page.locator('.compare-table thead th').count()==3
         page.locator('#comparison-tray').scroll_into_view_if_needed()
         page.screenshot(path=str(output/'desktop-comparison.png'))
+        page.locator('.compare-toggle').nth(5).check()
+        assert page.locator('#compare-count').inner_text()=='3 / 3'
+        assert page.locator('.compare-toggle').nth(1).is_disabled()
         page.locator('#clear-compare').click()
         assert not page.locator('#comparison-tray').is_visible()
         page.locator('#area-min').fill('85'); page.locator('#area-max').fill('40')
@@ -104,6 +108,8 @@ def verify(url, output, browser_path=None):
         assert mp.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
         mp.locator('#clear-compare').click()
         assert not errors,errors
+        mp.set_viewport_size({'width':320,'height':750})
+        assert mp.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
         mp.close();mobile.close()
 
         page.goto(url+'/weeks/2026-12-20/',wait_until='networkidle')
@@ -125,9 +131,9 @@ def verify(url, output, browser_path=None):
         assert page.locator('#download').is_disabled()
         assert not errors,errors
         browser.close()
-    result={'frozen_concordant_units':62,'initial_diversified_count':7,'example_matched_units':len(expected),
+    result={'frozen_concordant_units':62,'initial_diversified_count':7,'example_matched_units':len(expected),'example_diversified_count':example_diversified,
             'verified':['peer view','legacy view','budget/area filters','invalid and empty states','sort','CSV row equivalence',
-                         'comparison selection','show more','shareable query restoration','chart keyboard and toggles',
+                         'comparison selection and three-unit cap','show more','copied link and shareable query restoration','chart keyboard and toggles',
                          'district navigation','mobile overflow','archive navigation','fetch failure fallback']}
     (output/'ui-validation.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
     print(json.dumps(result,indent=2))

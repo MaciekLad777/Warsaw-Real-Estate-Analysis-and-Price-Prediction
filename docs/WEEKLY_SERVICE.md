@@ -6,6 +6,8 @@ The original project's geographical analysis, Lasso, XGBoost and SHAP research i
 
 ## Product experience
 
+The [buyer-facing design and acceptance record](PRODUCT_UX.md) describes the revised experience, value proposition and browser checks. A [frozen interactive demonstration](https://macieklad777.github.io/Warsaw-Real-Estate-Analysis-and-Price-Prediction/demo/2026-12-20/) makes the validated later comparison method inspectable separately from the original publication archive.
+
 The report provides a weekly matched-unit asking-price index, raw median and hedonic comparison, price-list activity, separately dated primary/secondary mature RCN deed indices, district coverage and weekly price changes, interactive apartment comparison filters, observed price reductions, model-validation metrics, historical price-driver explanation and source-quality indicators. Search results distinguish the conservative valuation threshold, watchlist within uncertainty intervals, and prices below comparable current asking prices. Users can select district, budget and size and download filtered comparisons to CSV.
 
 Every chart, number and candidate is derived from a reproducible dataset. The app preserves unverified availability, inferred area, source age and other limitations; it presents the absence of conservative candidates as a valid result. It estimates transaction-equivalent reference prices, not certified valuations. Forecast/repricing research outputs stay out of public customer probabilities; the app displays the neutral planning scenario and observed reprice measurements.
