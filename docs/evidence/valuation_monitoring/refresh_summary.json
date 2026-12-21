@@ -1,0 +1,22 @@
+{
+  "development_winner": "quarterly",
+  "equal_segment_origin_mae": {
+    "development": {
+      "frozen": 3489.4504044981622,
+      "quarterly": 2587.3521964483098,
+      "semiannual": 2691.172277210985
+    },
+    "retrospective_test": {
+      "frozen": 5313.156925795941,
+      "quarterly": 2378.7076205740555,
+      "semiannual": 2422.5564587193994
+    }
+  },
+  "policy_decision": "quarterly review; challenger evaluation required before replacement",
+  "calibration_period": "2024-04-01 to 2024-06-30",
+  "model_recipe": {
+    "geo": "xgb-trend-deep",
+    "district": "lasso"
+  },
+  "source_revision": "399ae1ed70a42d4d851a9fcbce94971aee2c3bfe"
+}
