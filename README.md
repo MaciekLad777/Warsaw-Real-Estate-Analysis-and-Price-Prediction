@@ -1,122 +1,115 @@
-# Warsaw Real Estate Analysis and Price Prediction
+# Warsaw Real Estate | Weekly Market Intelligence
 
-![Warsaw Real Estate](./warsaw.jpeg)
+An end-to-end real estate intelligence project combining geospatial analysis, statistical modeling, machine learning and automated weekly publication for Warsaw apartments.
 
-**This project explores key factors driving apartment prices in Warsaw. It analyzes location, infrastructure access, building materials, and other variables to build a reliable machine learning model for property price prediction.**
+[**Open the interactive buyer demo →**](https://macieklad777.github.io/Warsaw-Real-Estate-Analysis-and-Price-Prediction/demo/2026-12-20/) · [Latest weekly report](https://macieklad777.github.io/Warsaw-Real-Estate-Analysis-and-Price-Prediction/) · [Complete case study](docs/PORTFOLIO_CASE_STUDY.md) · [Research and documentation index](docs/README.md)
 
----
+[![Warsaw buyer intelligence dashboard with real valuation evidence](docs/evidence/product_ux/desktop-overview.png)](https://macieklad777.github.io/Warsaw-Real-Estate-Analysis-and-Price-Prediction/demo/2026-12-20/)
 
+## Project objective
 
-## Warsaw Weekly Market Intelligence
+Help a buyer or individual investor answer three practical questions: how Warsaw's developer market is moving, whether a particular asking price is plausible, and which alternatives deserve inspection or a price discussion.
 
-[Open the live weekly report](https://macieklad777.github.io/Warsaw-Real-Estate-Analysis-and-Price-Prediction/) · [Publication archive](https://macieklad777.github.io/Warsaw-Real-Estate-Analysis-and-Price-Prediction/archive.html) · [Service methodology and architecture](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/blob/weekly-intelligence/docs/WEEKLY_SERVICE.md)
+The original 2023–24 project explored apartment characteristics, geographic distances, dimensionality reduction, Lasso, XGBoost and SHAP. The new service extends that research with historical and continuously collected developer offers, official transaction deeds, time-aware validation, price indices and a source-linked apartment finder. It runs in GitHub Actions and publishes dated editions independently of a local machine.
 
-The original geographic price-driver project has evolved into an automatically updated buyer intelligence service. Daily ingestion runs in GitHub Actions; a Monday publication rebuilds the Sunday observation snapshot, computes indices, values developer offers, compares similar units and publishes a source-linked report. Interactive search and CSV output let a buyer filter by district, budget and apartment size.
+## Results worth inspecting
 
-The validated geographic valuation model achieves a 9.51% median absolute percentage error and 2,209 PLN/m² MAE on 6,684 held-out primary-market deeds. It improves MAE by 42.7% relative to the district/market/size median. The research retains estimates with uncertainty and withholds forecast probabilities that failed prospective release gates. Decision quality is documented at every stage.
+All figures below are tied to the frozen **20 December 2026** source snapshot and its documented research splits.
 
-| Research process | Evidence |
+| Evidence | Measured result |
 | --- | --- |
-| Data foundation and source quality | [Stage 1](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/blob/weekly-intelligence/docs/DATA_FOUNDATION.md) |
-| Geographic price drivers, PCA, Lasso and SHAP | [Stage 2](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/blob/weekly-intelligence/docs/PRICE_DRIVERS_FINDINGS.md) |
-| Out-of-time valuation and uncertainty | [Stage 3](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/blob/weekly-intelligence/docs/VALUATION_MODEL_CARD.md) |
-| Matched asking-price and deed indices | [Stage 4](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/blob/weekly-intelligence/docs/MARKET_INDEX_FINDINGS.md) |
-| Repricing and forecast validation | [Stage 5](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/blob/weekly-intelligence/docs/REPRICING_OUTLOOK_FINDINGS.md) |
-| Candidate comparison and rank robustness | [Stage 6](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/blob/weekly-intelligence/docs/OPPORTUNITY_FINDINGS.md) |
-| Cloud publication, monitoring and commercial concept | [Stage 7](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/blob/weekly-intelligence/docs/WEEKLY_SERVICE.md) |
+| Data foundation | **500,729** identified unit-week observations and **393,393** reconciled deed/unit records |
+| Primary geographic valuation | **9.51% MdAPE**, 2,209 PLN/m² MAE on **6,684** reserved 2026 primary deeds; 42.7% lower MAE than the district/market/size median |
+| Visible valuation coverage | **14,420 of 15,233** current developer candidates receive a point estimate and empirical range (94.7%) |
+| Weekly market index | **14,248 matched units** from 237 developers; 66 historical weekly links evaluated |
+| Local comparisons | **62** source-eligible units satisfy both the independent local asking-price and model-point criteria, yielding **7** diversified review candidates |
+| Product demo | PLN 800,000 budget, 40–80 m² returns **27** matching observations and seven diversified comparison candidates |
 
-The [research branch](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/tree/weekly-intelligence) preserves the executed notebooks and model artifacts. The [weekly workflow](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/actions/workflows/weekly-publication.yml) publishes each new vintage to the dedicated archive. The original analysis artifacts remain below.
+MdAPE is the median absolute percentage error. The valuation result measures held-out deed-price error, while current offer comparisons are estimates with uncertainty and unverified availability.
 
-## Original Project Overview
+## Research journey
 
-The project consists of four main components:
+Each stage has a documented question, alternative methods, empirical evidence, decision and reproducible artifact. The numbered notebooks contain executed calculations and visual results.
 
-1. **Power BI Report**
-   - Provides a visual introduction to the dataset and key pricing factors.
-   - Shows how different features impact apartment prices.
-   - Highlights correlations and trends between variables.
+| Stage | Key decision | Study and notebook |
+| --- | --- | --- |
+| 1 · Data engineering | Reconcile archive/WFS deeds, reconstruct as-of unit-week records and preserve quality flags. Exclude target-price leakage from valuation features. | [Data foundation](docs/DATA_FOUNDATION.md) · [Notebook](NOTEBOOKS/01_Weekly_Data_Foundation.ipynb) |
+| 2 · Price drivers | Compare correlations, hedonic regression, Lasso, PCA, XGBoost, SHAP and feature ablations. Keep interpretable raw distance features. | [Study](docs/PRICE_DRIVERS_FINDINGS.md) · [Notebook](NOTEBOOKS/02_Warsaw_Price_Drivers.ipynb) |
+| 3 · Valuation | Evaluate median, Lasso, XGBoost and CatBoost using chronological and spatial holdouts. Select time-adjusted geographic XGBoost and primary district Lasso fallback. | [Model card](docs/VALUATION_MODEL_CARD.md) · [Notebook](NOTEBOOKS/03_Valuation_Experiments.ipynb) |
+| 4 · Market indices | Prefer matched-unit weekly asking links after mix-shift experiments; retain separate mature primary/secondary hedonic deed indices. | [Index research](docs/MARKET_INDEX_FINDINGS.md) · [Notebook](NOTEBOOKS/04_Market_Index.ipynb) |
+| 5 · Predictive research | Compare empirical, logistic and boosted price-cut models and six short-term forecasting recipes. Keep probabilities and forecasts in research until release gates pass. | [Initial experiments](docs/REPRICING_OUTLOOK_FINDINGS.md) · [Price reductions](NOTEBOOKS/05_Price_Reduction.ipynb) · [Outlook](NOTEBOOKS/06_Market_Outlook.ipynb) |
+| 6 · Offer ranking | Combine transaction-equivalent estimates, uncertainty, source checks and observed price history. Validate synthetic rankings. | [Ranking research](docs/OPPORTUNITY_FINDINGS.md) · [Notebook](NOTEBOOKS/07_Opportunity_Screen.ipynb) |
+| 7 · Weekly integration | Compose the indicative valuation, ranking and indices into a dated weekly service with independent cloud collection and recovery. | [Service runbook](docs/WEEKLY_SERVICE.md) · [Operational reliability](docs/OPERATIONAL_RELIABILITY.md) |
+| Follow-up · Local comparables | Compare five reference methods. Adopt a 2 km, size-adjusted, independent-developer median and require model agreement for local value comparisons. | [Comparison research](docs/LOCAL_PEERS_FINDINGS.md) · [Notebook](NOTEBOOKS/08_Local_Comparable_Validation.ipynb) |
+| Follow-up · Valuation MLOps | Compare frozen, semiannual and quarterly refit strategies, monitor input drift and later matured-deed error, and gate challenger release. | [Monitoring](docs/VALUATION_MONITORING_FINDINGS.md) · [Notebook](NOTEBOOKS/09_Valuation_Monitoring.ipynb) |
+| Follow-up · Predictive validation | Correct score ties, incomplete observation and dependent forecast horizons. Compare adaptive developer priors and robust drift alternatives. | [Audit](docs/PREDICTIVE_VALIDATION_FINDINGS.md) · [Notebook](NOTEBOOKS/10_Predictive_Validation.ipynb) |
+| Follow-up · Product design | Build an interactive weekly service, automated cloud collection/recovery and immutable publications. Validate buyer journeys and live deployment. | [Product design](docs/PRODUCT_UX.md) · [Operational reliability](docs/OPERATIONAL_RELIABILITY.md) · [Service runbook](docs/WEEKLY_SERVICE.md) |
 
-2. **Data Preprocessing**
-   - Cleans and prepares raw data for modeling.
-   - Assigns apartments to districts based on GPS coordinates.
-   - Calculates distances to schools, malls, hospitals, transit hubs, etc.
-   - Examines data distributions and removes outliers.
+## From analysis to a commercial use case
 
-3. **Feature Correlation and Importance**
-   - Identifies the most influential features affecting price.
-   - Applies Lasso regression for linear analysis.
-   - Uses SHAP values with XGBoost to capture non-linear relationships.
+The buyer demo supports district, budget and size filters; local and transaction-based references; empirical valuation ranges; observed 4-week changes; comparison of three apartments; shareable searches and CSV export.
 
-4. **Price Prediction Model**
-   - Applies PCA to reduce dimensionality of correlated features.
-   - Combines a Keras preprocessing pipeline with an XGBoost regressor.
-   - Optimizes model parameters with RandomizedSearchCV.
+[![Budget-filtered apartment finder with transaction-equivalent and local price references](docs/evidence/product_ux/desktop-finder.png)](https://macieklad777.github.io/Warsaw-Real-Estate-Analysis-and-Price-Prediction/demo/2026-12-20/?view=peer&budget=800000&min=40&max=80#opportunities)
 
----
+A recurring service could offer a free city-level market briefing and a subscription for buyer-specific watchlists, scheduled alerts and comparison briefings. The commercial hypothesis is reduced manual monitoring time and better inspection prioritization. The implemented demo shows the workflow; the [case study](docs/PORTFOLIO_CASE_STUDY.md#commercial-proposition) describes a future trial and success metrics.
 
-## Project Structure
+## System and reproducibility
 
-- `Warsaw_real_estate_analysis.pbix`  
-  Power BI dashboard exploring price trends and feature impact.
+```mermaid
+flowchart TD
+    A["Official developer price lists"] --> D["Versioned market-data branch"]
+    B["Warsaw transaction archive and WFS"] --> D
+    C["Legacy geographic features"] --> F["As-of modeling foundation"]
+    D --> F
+    F --> I["Matched and hedonic indices"]
+    F --> V["Frozen valuation and intervals"]
+    F --> P["Predictive research"]
+    V --> R["Independent local comparisons"]
+    I --> S["Weekly report"]
+    R --> S
+    P --> M["Prospective monitoring"]
+    V --> M
+    S --> W["Immutable weekly-reports archive"]
+    W --> G["Interactive GitHub Pages"]
+    M --> W
+```
 
-- `Data_preprocessing.ipynb`  
-  Jupyter notebook for cleaning, outlier removal, and feature engineering.
+Daily ingestion runs on hosted GitHub Actions; the report is generated weekly. The default-branch scheduler selects a Sunday cutoff and pinned source revision, then executes the research branch. Failed source checks are independently recorded and retried. Published vintages remain reproducible and dated. [System architecture and runbook](docs/WEEKLY_SERVICE.md) · [Operational evidence](docs/OPERATIONAL_RELIABILITY.md).
 
-- `Features_analysis.ipynb`  
-  Feature importance analysis using Lasso regression and SHAP.
+### Rebuild the frozen demo locally
 
-- `Real_estate_price_prediction.ipynb`  
-  Final ML pipeline using XGBoost and Keras preprocessing.
+Run with Python 3.11 in an isolated environment. The data branch contains the historical Parquet store and is larger than the code checkout.
 
-- `prediction_model.joblib`  
-  Trained XGBoost model (Joblib format) ready for prediction.
+```bash
+git clone --branch weekly-intelligence https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction.git warsaw-research
+git clone --branch market-data --single-branch https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction.git market-data
+git -C market-data checkout --detach 399ae1ed70a42d4d851a9fcbce94971aee2c3bfe
+cd warsaw-research
+python -m pip install -r ANALYTICS/requirements.txt -r ANALYTICS/requirements-valuation.txt
+python -m ANALYTICS.prepare_data --data ../market-data --out ../foundation --as-of 2026-12-20
+python -m ANALYTICS.weekly_report --data ../foundation --archive ../report-preview --work ../generated-weekly --source-dir ../market-data --as-of 2026-12-20
+python -m http.server --directory ../report-preview/site 8000
+```
 
----
+Open `http://localhost:8000`. The [data manifest](docs/evidence/data_foundation_manifest.json), [model manifest](docs/evidence/valuation/manifest.json) and [documentation index](docs/README.md#reproducibility-and-operations) record source and dependency details, validation workflows and individual experiment entry points. The `report-preview` folder is for an isolated local reproduction.
 
-## Model Performance
+### Repository layout
 
-The original exploratory model reported a low historical error; the rework identified target leakage in that experiment and replaced its production performance claim with the reserved chronological evaluation documented in the Stage 3 model card above.
+| Location | Role |
+| --- | --- |
+| [ANALYTICS/](ANALYTICS/) | Reproducible preparation, experiments, scoring, monitoring and publication |
+| [NOTEBOOKS/](NOTEBOOKS/) | Executed studies and original research notebooks |
+| [docs/](docs/README.md) | Protocols, methodological decisions, model cards, validation tables and product evidence |
+| [MODEL/](MODEL/) | Frozen research and validated valuation artifacts, with release manifests |
+| [REPORTS/](REPORTS/) | Browser report template, interactive charts and rendering assets |
+| [main branch](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/tree/main) | Project landing page, daily collection and scheduled publication workflows |
+| [market-data branch](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/tree/market-data) | Versioned source observations, quality audits and ingestion state |
+| [weekly-reports branch](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/tree/weekly-reports) | Dated analytical publications, product demo and research monitoring |
 
----
+**Original project:** [Historical data preparation](NOTEBOOKS/Data_preprocessing.ipynb), [feature analysis](NOTEBOOKS/Features_analysis.ipynb), [original model experiment](NOTEBOOKS/Real_estate_price_prediction.ipynb) and [original Power BI report](REPORT/Warsaw%20real%20estate%20report.pbix). The original experiment is retained as a historical artifact; the current valuation claims refer to the independently validated Stage 3 release.
 
-## How to Use
+## Evidence boundaries
 
-1. **Power BI Dashboard**  
-   Open `Warsaw_real_estate_analysis.pbix` to explore interactive visualizations and key insights.
+Registry data arrive with reporting delays; the 20 December mature transaction series ends May 2026. Developer price lists are observed asking prices and do not establish closed sales or availability. Approximately 99.1% of the latest candidate areas are inferred from reported price fields. Historical intervals and out-of-time error support comparison decisions, with delayed prospective validation underway. The predictive research remains gated: the historical price-cut and market-forecast candidates did not establish the necessary release evidence.
 
-2. **Jupyter Notebooks**  
-   Walk through the preprocessing, feature analysis, and modeling steps in the provided notebooks.
-
-3. **Making Predictions**  
-   Load the trained model from `prediction_model.joblib` and use it to predict apartment prices using your own data.
-
----
-
-
-
-## Live market data pipeline
-
-The [live data pipeline](live_data/README.md) collects official developer price-list snapshots and Warsaw residential transactions using scheduled GitHub Actions. Its persistent [market-data branch](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/tree/market-data) records ingestion progress and source provenance.
-
-## Weekly Intelligence development
-
-The [implementation roadmap](docs/WEEKLY_ROADMAP.md) connects the original price-driver research, geographic feature engineering, explanatory models and valuation pipeline to a weekly market intelligence product. The [data foundation](docs/DATA_FOUNDATION.md) documents the shared modeling population, temporal policy, reconciliation, feature whitelist and validation evidence. New experiments are developed on this branch alongside the original notebooks and the independently maintained live data pipeline.
-
-The [Stage 2 price-driver research](docs/PRICE_DRIVERS_FINDINGS.md) presents conditional price associations, geographical feature ablations, PCA, Lasso, XGBoost and SHAP evidence, supported by the [executed research notebook](NOTEBOOKS/02_Warsaw_Price_Drivers.ipynb).
-
-The [Stage 3 valuation model](docs/VALUATION_MODEL_CARD.md) compares a hierarchical median, Lasso, XGBoost and CatBoost using rolling-origin validation and a conservative transaction-registration delay. The selected geographic model achieves a 9.5% median absolute percentage error and 2,209 PLN/m² MAE on 6,684 reserved primary-market deeds, a 42.7% MAE improvement over the benchmark. The [executed valuation notebook](NOTEBOOKS/03_Valuation_Experiments.ipynb) presents the experiments, interval coverage, spatial validation and individual explanations. The frozen model produces a point estimate and empirical valuation range for 94.7% of the 15,233 observed developer candidates on 20 December 2026. The model card documents the limitations, including reporting delay, missing apartment characteristics and wide uncertainty intervals.
-
-The [Stage 4 market index research](docs/MARKET_INDEX_FINDINGS.md) compares raw median, stratified, hedonic and matched-unit prices with mix-shift experiments, developer-cluster intervals and an independent NBP BaRN comparison. Its selected weekly matched-unit index covers 66 chronological links, preventing major changes in the observed price-list stock from being interpreted as equivalent price changes. [Executed index notebook](NOTEBOOKS/04_Market_Index.ipynb) and [weekly data](docs/evidence/market_index/weekly_offer_index.csv) preserve the evidence, alongside separate mature-period primary and secondary transaction indices.
-
-The [Stage 5 repricing and short-horizon outlook research](docs/REPRICING_OUTLOOK_FINDINGS.md) tests rare-event price reductions and 4/8-week matched-index forecasts with held-out chronological windows, probability calibration, cluster uncertainty, and simple benchmarks. The original model and exploratory CatBoost challenger are preserved; the release gates withheld model-derived probabilities and forecasts because improvements did not generalize consistently. The [repricing notebook](NOTEBOOKS/05_Price_Reduction.ipynb) and [outlook notebook](NOTEBOOKS/06_Market_Outlook.ipynb) expose both positive evidence and failed experiments as part of the portfolio.
-
-The [Stage 6 opportunity screen](docs/OPPORTUNITY_FINDINGS.md) turns valuation and price-list history into transparent apartment comparison and inspection lists. It validates rank criteria through synthetic known-discount experiments and retrospective weekly rank stability, applies source and uncertainty gates, and separates the conservative list from the buyer watchlist and peer asking-price comparisons. [Executed notebook](NOTEBOOKS/07_Opportunity_Screen.ipynb) and [current watchlist](docs/evidence/opportunities/latest_watchlist.csv) expose the methodology and actual cases without implying realized savings.
-
-**Local comparable refinement.** [Executed notebook](NOTEBOOKS/08_Local_Comparable_Validation.ipynb) and [methodology and validation](docs/LOCAL_PEERS_FINDINGS.md) compare five reference methods, combine independent local seller comparisons with the transaction-equivalent valuation, and expose the [diversified buyer shortlist](docs/evidence/local_peers/concordant_shortlist.csv) and divergent local price context separately. The weekly service uses the selected 2 km reference.
-
-**Valuation MLOps.** [Monitoring and refresh strategy](docs/VALUATION_MONITORING_FINDINGS.md) and [executed replay notebook](NOTEBOOKS/09_Valuation_Monitoring.ipynb) compare frozen, semiannual and quarterly fits, distinguish weekly offer-input diagnostics from delayed deed error, and define a guarded champion–challenger review with immutable model releases.
-
-**Predictive model audit.** [Executed validation notebook](NOTEBOOKS/10_Predictive_Validation.ipynb) and [decision record](docs/PREDICTIVE_VALIDATION_FINDINGS.md) correct score ties, assess missing outcomes and dependent forecast horizons, and compare recency-based probability and robust drift challengers. The automated service accumulates prospective evidence before a predictive feature can be released.
-
-**Buyer-facing product.** [Open the interactive product demonstration](https://macieklad777.github.io/Warsaw-Real-Estate-Analysis-and-Price-Prediction/demo/2026-12-20/) and [review the design and browser validation](docs/PRODUCT_UX.md). The report supports budget/area/district search, three-property comparison, local and modeled price evidence, useful uncertainty ranges, shareable filters, CSV exports and interactive index charts.
-
+For further reading, start with the [case study](docs/PORTFOLIO_CASE_STUDY.md) or navigate directly to an experiment through the [documentation index](docs/README.md).

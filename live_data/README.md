@@ -1,6 +1,6 @@
 # Live Warsaw market data
 
-This ingestion pipeline extends the original analysis with observed daily developer price-list snapshots and actual residential transactions. GitHub-hosted Actions runs at 07:23 UTC every day. Historical backfill commits chunks of up to 500 source resources, processing up to five chunks in each Actions run. The next run is queued automatically while eligible history remains.
+This ingestion pipeline extends the original analysis with observed daily developer price-list snapshots and actual residential transactions. GitHub-hosted Actions runs at 07:23 UTC every day, with a second 16:23 UTC attempt for unfinished or unsuccessful source checks. Successful source checks are skipped on the same UTC date; source failures maintain independent health and retrieval checkpoints. Historical backfill commits chunks of up to 500 source resources, processing up to five chunks in each Actions run. The next run is queued automatically while eligible history remains.
 
 ## Data branch
 
@@ -18,3 +18,5 @@ Run manually via Actions → Warsaw market data → Run workflow, with `daily` o
 ## Coverage and quality audit
 
 After the historical queue is empty, the workflow runs `audit_market.py` and saves the measured coverage and quality results to `market-data/audit/`. The report distinguishes source resource completeness, stored document rows, reconstructed date observations, identifiable unit candidates, market comparison counts, and deed records. It records source freshness, invalid dates, quality exclusions, duplicate-content ratios, missing fields, district resolution, price consistency, and external URL mutability risk.
+
+The [operational reliability decision record](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/blob/weekly-intelligence/docs/OPERATIONAL_RELIABILITY.md) documents source-specific clocks, recovery, CI checks and public status. Live source and weekly analysis states are independently inspectable.

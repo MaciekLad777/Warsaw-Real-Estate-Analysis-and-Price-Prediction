@@ -1,4 +1,6 @@
-# Warsaw Real Estate Weekly Intelligence — implementation roadmap
+# Warsaw Real Estate Weekly Intelligence — original implementation roadmap
+
+**Historical planning record.** The seven original stages have been implemented. See the [portfolio case study](PORTFOLIO_CASE_STUDY.md) and [documentation index](README.md) for completed evidence. Follow-up work includes [operational recovery](OPERATIONAL_RELIABILITY.md), [independent local comparables](LOCAL_PEERS_FINDINGS.md), [valuation monitoring](VALUATION_MONITORING_FINDINGS.md), [predictive validation](PREDICTIVE_VALIDATION_FINDINGS.md), and the [buyer-facing product design](PRODUCT_UX.md).
 
 ## Research and product thesis
 
@@ -53,7 +55,7 @@ The original notebooks and historical data remain available in `NOTEBOOKS/`, `RA
 
 Commercial hypothesis: a recurring weekly shortlist and valuation briefing reduces the time required to monitor several developer websites and helps a buyer prioritize inspections and prepare a price discussion. A portfolio demo should show a clear decision journey and demonstrate how the models create that information. Price reduction probability is a probability of an observed advertised repricing event, with no sale label. Transaction availability is delayed, and an offer disappearing from the dataset may have several causes.
 
-## Initial implementation boundary
+## Initial implementation boundary (historical)
 
 The first implementation completed the Stage 1 baseline and its reproducible evidence. The executed notebook and validation manifest are linked in the data-foundation document. Later stages depend on the measured populations and feature feasibility established here. Generated Parquet artifacts are reproducible from the data branch and remain outside the code history; compact validation evidence can be versioned. The weekly product is developed on a dedicated branch before integration with the existing ingestion workflow.
 
