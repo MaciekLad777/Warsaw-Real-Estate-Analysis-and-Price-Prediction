@@ -1,2 +1,2 @@
-e71937619b631548ff9f92be9c874af3c2e3d590
-Presentation-only filter and labeling fix; source and analytical vintage unchanged.
+5686713
+Presentation-only live source health and segment-label correction; the source and analytical vintage are unchanged.
