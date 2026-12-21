@@ -11,6 +11,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   failure-scenarios:
     runs-on: ubuntu-latest
@@ -31,3 +32,27 @@ jobs:
       - name: Test publication and index recovery
         working-directory: project
         run: python -m unittest discover -s tests -v
+      - name: Retrieve frozen input for normal-path regression
+        uses: actions/download-artifact@v4
+        with:
+          name: weekly-data-foundation-2026-12-20
+          path: foundation
+          run-id: 50638991822
+          github-token: ${{ github.token }}
+      - name: Replay normal weekly index without changing published data
+        working-directory: project
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          import pandas as pd
+          import numpy as np
+          from ANALYTICS.market_index import weekly_index
+          source=pd.read_parquet('../foundation/weekly_offers.parquet')
+          expected=pd.read_csv('docs/evidence/market_index/weekly_offer_index.csv')
+          with TemporaryDirectory() as tmp:
+              actual,_=weekly_index(source,Path(tmp),'2026-12-20')
+              assert len(actual)==len(expected)
+              np.testing.assert_allclose(actual.published_index,expected.published_index,rtol=1e-10,equal_nan=True)
+              print('Verified all historical weekly index values unchanged:',len(actual))
+          PY
