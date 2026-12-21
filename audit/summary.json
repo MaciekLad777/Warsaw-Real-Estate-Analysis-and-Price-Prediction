@@ -1,14 +1,14 @@
 {
-  "as_of": "2026-12-20",
+  "as_of": "2026-12-21",
   "ingestion": {
-    "catalog_resources": 123421,
-    "attempted_resources": 123421,
-    "total_attempts": 125375,
+    "catalog_resources": 123422,
+    "attempted_resources": 123422,
+    "total_attempts": 125376,
     "unattempted": 0,
-    "parsed": 122562,
+    "parsed": 122563,
     "warsaw_resources": 95266,
     "warsaw_datasets": 329,
-    "parsed_without_warsaw": 27296,
+    "parsed_without_warsaw": 27297,
     "failed": 360,
     "parse_error": 470,
     "unsupported": 29,
@@ -85,10 +85,10 @@
     "maximum_sources_on_one_day": 297
   },
   "current_windows": {
-    "2026-12-20": {
-      "datasets_with_recent_files": 308,
-      "plausible_candidate_rows": 20623,
-      "candidate_rows_with_unit_key": 20623,
+    "2026-12-21": {
+      "datasets_with_recent_files": 306,
+      "plausible_candidate_rows": 20605,
+      "candidate_rows_with_unit_key": 20605,
       "distinct_identifiable_candidate_units": 15233,
       "identifiable_explicit_apartments": 14813,
       "identifiable_unknown_type": 420,
@@ -107,7 +107,7 @@
       "identifiable_coordinate_address_conflict": 105,
       "median_price_per_m2": 17103.1,
       "future_effective_dates": 0,
-      "units_from_same_day_source": 46
+      "units_from_same_day_source": 0
     },
     "2026-09-30": {
       "datasets_with_recent_files": 243,
@@ -129,7 +129,7 @@
       "identifiable_rooms_present": 562,
       "identifiable_floor_present": 555,
       "identifiable_coordinate_address_conflict": 0,
-      "median_price_per_m2": 17268.98,
+      "median_price_per_m2": 17256.9,
       "future_effective_dates": 5,
       "units_from_same_day_source": 7545
     },
