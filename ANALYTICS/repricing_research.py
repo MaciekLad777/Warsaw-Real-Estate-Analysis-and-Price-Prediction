@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import average_precision_score,roc_auc_score,brier_score_loss,log_loss
 from .repricing_model import CutModel,RECIPES,prepare_panel,label_panel,calibrate,calibrated
+from .prediction_validation import top_fraction,reliability_bins
 
 DEV=[('2026-03-01','2026-04-19'),('2026-05-03','2026-06-21')]
 CAL=('2026-08-02','2026-09-06'); TEST=('2026-10-11','2026-11-22')
@@ -19,8 +20,11 @@ def split(p,window):
 
 
 def metrics(y,p):
-    y=np.asarray(y,dtype=int); p=np.asarray(p); order=np.argsort(-p,kind='stable')[:max(1,int(np.ceil(len(y)*.1)))]; rate=y.mean(); precision=y[order].mean()
-    return {'n':len(y),'events':int(y.sum()),'event_rate':rate,'mean_prediction':p.mean(),'brier':brier_score_loss(y,p),'ap':average_precision_score(y,p) if y.sum() else np.nan,'roc_auc':roc_auc_score(y,p) if 0<rate<1 else np.nan,'log_loss':log_loss(y,p,labels=[0,1]),'top_decile_precision':precision,'top_decile_lift':precision/rate if rate else np.nan,'top_decile_recall':y[order].sum()/y.sum() if y.sum() else np.nan}
+    y=np.asarray(y,dtype=int); p=np.asarray(p,dtype=float); rate=y.mean()
+    return {'n':len(y),'events':int(y.sum()),'event_rate':rate,'mean_prediction':p.mean(),
+            'brier':brier_score_loss(y,p),'ap':average_precision_score(y,p) if y.sum() else np.nan,
+            'roc_auc':roc_auc_score(y,p) if 0<rate<1 else np.nan,'log_loss':log_loss(y,p,labels=[0,1]),
+            **top_fraction(y,p)}
 
 
 def bootstrap(y,p,baseline,groups):
@@ -57,8 +61,7 @@ def run(p,out,asof):
         for dim in ['week_end','followup_state','strict_observable','district','unseen_unit','unseen_developer']:
             for value,g in result.groupby(dim):
                 if len(g)>=20: subgroup.append({'model':name,'dimension':dim,'group':str(value),**metrics(g.label,g[name])})
-        tmp=result.assign(bin=pd.qcut(result[name].rank(method='first'),10,labels=False));
-        for b,g in tmp.groupby('bin'): reliability.append({'model':name,'bin':b,'n':len(g),'predicted':g[name].mean(),'observed':g.label.mean()})
+        reliability.extend({'model':name,**row} for row in reliability_bins(result.label,result[name]))
     overall=pd.DataFrame(overall); overall.to_csv(out/'holdout_metrics.csv',index=False); pd.DataFrame(subgroup).to_csv(out/'holdout_subgroups.csv',index=False); pd.DataFrame(reliability).to_csv(out/'reliability.csv',index=False)
     baseline=overall[overall.model.isin(names[:2])].sort_values('brier').iloc[0]; selected=overall[overall.model.eq('selected_calibrated')].iloc[0]; boot=bootstrap(result.label.to_numpy(),result.selected_calibrated.to_numpy(),result[baseline.model].to_numpy(),result.developer_key)
     gates={'brier_improvement':bool(selected.brier<baseline.brier),'ap_improvement':bool(selected.ap>overall[overall.model.isin(names[:2])].ap.max()),'top_decile_lift':bool(selected.top_decile_lift>=1.5),'calibration':bool(abs(selected.mean_prediction-selected.event_rate)<=.01),'cluster_interval':bool(boot['ci_high']<0)}

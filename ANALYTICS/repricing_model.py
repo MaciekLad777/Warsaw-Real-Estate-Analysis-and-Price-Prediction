@@ -60,18 +60,27 @@ def prepare_panel(raw,index):
 
 
 def label_panel(p,asof):
-    future=p[['unit_key','week_end','developer_key','snapshot_date','area_m2','price_per_m2']]
-    follow=np.zeros(len(p),dtype=int); min_ratio=np.full(len(p),np.inf)
+    future=p.loc[p.week_end.le(pd.Timestamp(asof)),['unit_key','week_end','developer_key','snapshot_date','area_m2','price_per_m2']]
+    follow=np.zeros(len(p),dtype=int); distinct=np.zeros(len(p),dtype=int); min_ratio=np.full(len(p),np.inf)
+    seen=[]
     for horizon in range(1,5):
         f=future.copy(); f.week_end-=pd.Timedelta(days=7*horizon)
         m=p[['unit_key','week_end']].merge(f,on=['unit_key','week_end'],how='left',validate='one_to_one')
         valid=p.developer_key.eq(m.developer_key)&(m.area_m2/p.area_m2-1).abs().le(.02)&m.snapshot_date.gt(p.snapshot_date)
         follow+=valid.to_numpy(dtype=int); min_ratio=np.minimum(min_ratio,np.where(valid,m.price_per_m2/p.price_per_m2,np.inf))
+        dates=m.snapshot_date.where(valid).to_numpy(dtype='datetime64[ns]')
+        new=valid.to_numpy(dtype=bool)
+        for previous in seen:
+            new &= dates!=previous
+        distinct+=new.astype(int)
+        seen.append(dates)
     p=p.copy(); p['followup_weeks']=follow; p['followup_state']=np.select([follow==4,follow==0],['complete','absent'],default='partial')
     p['label_available_date']=p.week_end+pd.Timedelta(days=28)
     mature=p.label_available_date.le(pd.Timestamp(asof))
     for name,threshold in [('cut_05',.005),('label',.01),('cut_2',.02)]: p[name]=pd.Series((min_ratio<=1-threshold).astype(float),index=p.index).where(mature)
     p['strict_observable']=mature & (p.followup_weeks.eq(4)|p.label.eq(1))
+    p['distinct_followup_snapshots']=distinct
+    p['full_distinct_followup']=mature & p.followup_weeks.eq(4) & p.distinct_followup_snapshots.eq(4)
     return p
 
 

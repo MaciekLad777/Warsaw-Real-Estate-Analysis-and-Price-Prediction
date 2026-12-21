@@ -3,7 +3,8 @@ on:
   push:
     branches: [weekly-intelligence]
     paths:
-      - 'ANALYTICS/repricing*.py'
+      - 'ANALYTICS/repricing_model.py'
+      - 'ANALYTICS/repricing_research.py'
       - 'ANALYTICS/market_outlook.py'
       - 'NOTEBOOKS/05_Price_Reduction.ipynb'
       - 'NOTEBOOKS/06_Market_Outlook.ipynb'
@@ -55,6 +56,10 @@ jobs:
           python -m ANALYTICS.execute_notebook NOTEBOOKS/06_Market_Outlook.ipynb
       - name: Preserve research evidence
         run: |
+          if [ -f MODEL/weekly_repricing/repricing_model.joblib ]; then
+            echo 'Frozen research bundle exists. Preserve regenerated evidence in run artifacts only.'
+            exit 0
+          fi
           mkdir -p docs/evidence/repricing docs/evidence/outlook MODEL/weekly_repricing
           cp generated-research/stage5/repricing/*.csv generated-research/stage5/repricing/*.json docs/evidence/repricing/
           cp generated-research/stage5/outlook/*.csv generated-research/stage5/outlook/*.json docs/evidence/outlook/
