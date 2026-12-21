@@ -21,8 +21,9 @@ from .market_index import weekly_index, transaction_index, eligible
 from .opportunity_research import screen_week
 from .opportunity_screen import shortlist, ranked
 from .repricing_model import prepare_panel, label_panel, calibrated
-from .repricing_research import metrics as probability_metrics
-from .market_outlook import forecast
+from .market_outlook import forecast, forecast_frame
+from .prediction_monitor import mature_repricing,mature_outlook,prospective_summary
+from .predictive_audit import ADAPTIVE,adaptive_name,adaptive_prediction
 from .valuation_research import cutoff
 from .valuation_monitor import monitor as monitor_valuation
 
@@ -77,35 +78,50 @@ def charts(weekly,monthly,coverage,path):
     fig,ax=plt.subplots(figsize=(10.5,2.4)); ax.fill_between(coverage.week_end,0,coverage.observed_n,color='#dfeaec'); ax.plot(coverage.week_end,coverage.observed_n,color=BRAND,lw=1.8);ax.grid(axis='y');ax.set_ylabel('Observed units');ax.xaxis.set_major_locator(mdates.MonthLocator(interval=3));ax.xaxis.set_major_formatter(mdates.DateFormatter('%b %Y'));fig.tight_layout();fig.savefig(path/'coverage.png',dpi=150,bbox_inches='tight');plt.close(fig)
 
 
-def research_monitor(panel,weekly,week,report_history,monitor):
-    model=joblib.load(REPRICING); current=panel[panel.week_end.eq(week)].copy(); assert len(current)>0
-    research=current[['unit_key','week_end','developer_key']].copy(); research['selected']=calibrated(model['calibration'],model['model'].predict(current)); research['challenger']=calibrated(model['challenger_calibration'],model['challenger'].predict(current)); research['developer_prior']=model['developer_prior'].predict(current); research['status']='research_only'
+def research_monitor(panel,weekly,week,report_history,monitor,source_revision):
+    model=joblib.load(REPRICING)
+    current=panel[panel.week_end.eq(week)].copy()
+    assert len(current)>0
+    research=current[['unit_key','week_end','developer_key','area_m2','price_per_m2','snapshot_date']].copy()
+    research['selected']=calibrated(model['calibration'],model['model'].predict(current))
+    research['challenger']=calibrated(model['challenger_calibration'],model['challenger'].predict(current))
+    research['developer_prior']=model['developer_prior'].predict(current)
+    research['status']='research_only'
+    labels=label_panel(panel,week)
+    audit_path=EVIDENCE/'predictive_validation/summary.json'
+    audit=json.loads(audit_path.read_text()) if audit_path.exists() else {}
+    selected=audit.get('repricing',{}).get('adaptive_candidate')
+    rank_candidate=audit.get('repricing',{}).get('adaptive_rank_candidate')
+    for key,recipe in [('adaptive',selected),('adaptive_rank',rank_candidate)]:
+        if recipe:
+            method,weeks=next((m,k) for m,k in ADAPTIVE if adaptive_name(m,k)==recipe)
+            research[key]=adaptive_prediction(labels,current,week,method,weeks)
     research.to_parquet(monitor/'repricing.parquet',index=False)
-    w=weekly.copy(); w['log_return']=np.log(w.published_index/w.published_index.shift(1)).where(w.segment.eq(w.segment.shift(1))); w['last_return']=w.log_return; w['four_return']=w.log_return.rolling(4).sum(); w['eight_return']=w.log_return.rolling(8).sum();w['cut_share']=w.decrease_share
+    write_json(monitor/'repricing_metadata.json',{'model_sha256':digest(REPRICING),'source_revision':source_revision,
+                                                'origin':str(week.date()),'adaptive_recipe':selected,'adaptive_rank_recipe':rank_candidate})
     outlook=[]
     for release in json.loads((EVIDENCE/'outlook/summary.json').read_text()):
-        h=int(release['horizon']); value=None
-        if pd.notna(w.segment.iloc[-1]) and len(w.loc[w.segment.eq(w.segment.iloc[-1]),'log_return'].dropna())>=20 and pd.notna(w.published_index.iloc[-1]):
-            value=forecast(w,len(w)-1,h,release['chosen'])
-        outlook.append({'origin':str(week.date()),'horizon':h,'target_date':str((week+pd.Timedelta(weeks=h)).date()),'recipe':release['chosen'],'origin_index':safe(w.published_index.iloc[-1]),'origin_segment':safe(w.segment.iloc[-1]),'research_prediction_pct':safe(value),'status':'research_only'})
-    write_json(monitor/'outlook.json',outlook)
-    # Evaluate an exactly matured earlier weekly vintage where available. Keeping
-    # predictions before labels arrive makes future validation genuinely prospective.
-    past=report_history/str((week-pd.Timedelta(days=28)).date())/'repricing.parquet'; result={}
-    if past.exists():
-        previous=pd.read_parquet(past); labels=label_panel(panel,week); maturity=labels[labels.week_end.eq(week-pd.Timedelta(days=28))][['unit_key','label']]; joined=previous.merge(maturity,on='unit_key',how='inner',validate='one_to_one').dropna(subset=['label'])
-        if len(joined): result={'origin':str((week-pd.Timedelta(days=28)).date()),'scored_n':len(previous),'matured_matches':len(joined),'metrics':{name:safe(probability_metrics(joined.label,joined[name])) for name in ['selected','challenger','developer_prior']}}
-    write_json(monitor/'matured_repricing.json',safe(result))
-    matured_outlook=[]
-    for h in [4,8]:
-        past_date=week-pd.Timedelta(weeks=h); past_file=report_history/str(past_date.date())/'outlook.json'
-        if not past_file.exists(): continue
-        stored=next((x for x in json.loads(past_file.read_text()) if x['horizon']==h),None)
-        origin=w[w.week_end.eq(past_date)]
-        if stored is None or not len(origin) or not pd.notna(origin.iloc[0].published_index) or not pd.notna(w.published_index.iloc[-1]) or origin.iloc[0].segment!=w.segment.iloc[-1]: continue
-        actual=100*(w.published_index.iloc[-1]/origin.iloc[0].published_index-1); prediction=stored['research_prediction_pct']
-        matured_outlook.append({'origin':str(past_date.date()),'target':str(week.date()),'horizon':h,'recipe':stored['recipe'],'actual_current_vintage_pct':actual,'original_origin_index':stored['origin_index'],'recalculated_origin_index':origin.iloc[0].published_index,'research_prediction_pct':prediction,'absolute_error_pp':abs(prediction-actual) if prediction is not None else None,'flat_absolute_error_pp':abs(actual)})
-    write_json(monitor/'matured_outlook.json',safe(matured_outlook)); return len(research),result
+        h=int(release['horizon']); w=forecast_frame(weekly,h)
+        methods=[release['chosen']]
+        methods.extend(r['method'] for r in audit.get('outlook',[]) if r['horizon']==h and r['is_additional_candidate'])
+        for recipe in dict.fromkeys(methods):
+            value=None
+            if pd.notna(w.segment.iloc[-1]) and len(w.loc[w.segment.eq(w.segment.iloc[-1]),'log_return'].dropna())>=20 and pd.notna(w.published_index.iloc[-1]):
+                value=forecast(w,len(w)-1,h,recipe)
+            outlook.append({'origin':str(week.date()),'horizon':h,'target_date':str((week+pd.Timedelta(weeks=h)).date()),
+                            'recipe':recipe,'origin_index':safe(w.published_index.iloc[-1]),'origin_segment':safe(w.segment.iloc[-1]),
+                            'source_revision':source_revision,'research_prediction_pct':safe(value),'status':'research_only'})
+    write_json(monitor/'outlook.json',safe(outlook))
+    reprice_rows,previous_reprice=mature_repricing(report_history,labels,week,source_revision)
+    outlook_rows,previous_outlook=mature_outlook(report_history,weekly,week,source_revision)
+    write_json(monitor/'matured_repricing.json',safe({'evaluations':reprice_rows}))
+    write_json(monitor/'matured_outlook.json',safe({'evaluations':outlook_rows}))
+    summary=prospective_summary(previous_reprice+reprice_rows,previous_outlook+outlook_rows)
+    write_json(monitor/'prospective_validation.json',safe(summary))
+    public={'status':'research_only','adaptive_recipe':selected,'adaptive_rank_recipe':rank_candidate,
+            'repricing_evaluated_origins':len({r['origin'] for r in previous_reprice+reprice_rows if r.get('status')=='evaluated'}),
+            'outlook_evaluated_origins':len({(r['origin'],r['horizon']) for r in previous_outlook+outlook_rows if r.get('status')=='evaluated'})}
+    return len(research),bool(public['repricing_evaluated_origins']),public
 
 
 def public_candidates(result):
@@ -152,7 +168,7 @@ def build(data,archive,work,source_dir,asof):
     source_run=json.loads((source_dir/'last_run.json').read_text(encoding='utf8')) if (source_dir/'last_run.json').exists() else {}
     for key,label in [('catalog_status','Offer catalog'),('rcn_status','Transaction registry'),('archive_status','Municipal archive'),('wfs_status','RCN WFS')]:
         if source_run.get(key) not in ['checked','success']: source_warn.append(label+' source status: '+str(source_run.get(key,'unknown')))
-    index=pd.read_csv(work/'weekly_offer_index.csv'); panel=prepare_panel(offers,index); score_n,matured=research_monitor(panel,weekly,week,monitoring,monitor)
+    index=pd.read_csv(work/'weekly_offer_index.csv'); panel=prepare_panel(offers,index); score_n,matured,predictive_monitoring=research_monitor(panel,weekly,week,monitoring,monitor,manifest['data_revision'])
     valuation_health=monitor_valuation(bundle,raw,result,week,safe_month,digest(VALUATION),
                                       manifest['data_revision'],EVIDENCE/'valuation_monitoring/offer_reference.json',
                                       monitor,work)
@@ -176,7 +192,7 @@ def build(data,archive,work,source_dir,asof):
     matched=current.matched_n; head={k:safe(current[k]) for k in ['published_index','segment','published_1w_change_pct','published_4w_change_pct','published_13w_change_pct','published_52w_change_pct','matched_n','matched_developers','matched_current_share','ci_low_pct','ci_high_pct','status','current_median','raw_change_pct','new_ids','disappearing_ids','decrease_share','increase_share','unchanged_share']}
     if current.status=='insufficient_support': head['published_1w_change_pct']=None;head['ci_low_pct']=None;head['ci_high_pct']=None
     quality_dict={k:safe(quality[k]) for k in ['observed_n','eligible_n','developers','known_district_share','explicit_apartment_share','derived_area_share','fresh_7_share','conflict_share']}
-    data_report={'as_of':asof,'published_at_utc':datetime.now(timezone.utc).isoformat(),'source_revision':manifest['data_revision'],'code_revision':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'workflow_run':str(__import__('os').environ.get('GITHUB_RUN_ID','local')),'coverage':quality_dict,'headline':head,'districts':records(d),'transaction':records(tx),'transaction_policy_through':str(policy_month.date()),'transaction_mature_through':actual_maturity,'model_counts':model_counts,'tier_counts':tier_counts,'priority_count':len(priority),'watchlist_count':len(watch),'peer_list_count':len(peer),'peer_candidates':int(result.peer_signal.eq('concordant').sum()),'peer_context_candidates':int(result.peer_signal.eq('divergent').sum()),'peer_supported':int((result.eligible_priority&result.peer_reference.notna()).sum()),'peer_method':'balanced_2km','eligible_priority':int(result.eligible_priority.sum()),'model_as_of':bundle['as_of'],'training_cutoff':bundle['train_cutoff'],'model_age_days':model_age,'valuation_validation':records(val),'valuation_quality':valuation_status,'drivers':records(drivers),'price_cuts':int((result.change_4w_pct.le(-1)&result.eligible_priority).sum()),'price_cuts_comparable':int((result.change_4w_pct.notna()&result.eligible_priority).sum()),'warnings':source_warn,'revision':revision,'repricing_status':'research_only','outlook_status':'research_only','repricing_scored':score_n,'prospective_matured':bool(matured),'source_status':{k:source_run.get(k) for k in ['first_observed','last_observed','catalog_status','offers_status','rcn_status','archive_status','wfs_status']},'valuation_model_sha256':digest(VALUATION),'repricing_model_sha256':digest(REPRICING),'input_files':manifest['files']}
+    data_report={'as_of':asof,'published_at_utc':datetime.now(timezone.utc).isoformat(),'source_revision':manifest['data_revision'],'code_revision':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'workflow_run':str(__import__('os').environ.get('GITHUB_RUN_ID','local')),'coverage':quality_dict,'headline':head,'districts':records(d),'transaction':records(tx),'transaction_policy_through':str(policy_month.date()),'transaction_mature_through':actual_maturity,'model_counts':model_counts,'tier_counts':tier_counts,'priority_count':len(priority),'watchlist_count':len(watch),'peer_list_count':len(peer),'peer_candidates':int(result.peer_signal.eq('concordant').sum()),'peer_context_candidates':int(result.peer_signal.eq('divergent').sum()),'peer_supported':int((result.eligible_priority&result.peer_reference.notna()).sum()),'peer_method':'balanced_2km','eligible_priority':int(result.eligible_priority.sum()),'model_as_of':bundle['as_of'],'training_cutoff':bundle['train_cutoff'],'model_age_days':model_age,'valuation_validation':records(val),'valuation_quality':valuation_status,'drivers':records(drivers),'price_cuts':int((result.change_4w_pct.le(-1)&result.eligible_priority).sum()),'price_cuts_comparable':int((result.change_4w_pct.notna()&result.eligible_priority).sum()),'warnings':source_warn,'revision':revision,'repricing_status':'research_only','outlook_status':'research_only','repricing_scored':score_n,'prospective_matured':bool(matured),'predictive_monitoring':predictive_monitoring,'source_status':{k:source_run.get(k) for k in ['first_observed','last_observed','catalog_status','offers_status','rcn_status','archive_status','wfs_status']},'valuation_model_sha256':digest(VALUATION),'repricing_model_sha256':digest(REPRICING),'input_files':manifest['files']}
     write_json(reportdir/'valuation_quality.json',safe(valuation_health));
     write_json(reportdir/'report.json',safe(data_report)); write_json(reportdir/'candidates.json',public_payload)
     # Compact public evidence and private-labelled research artifacts are separated.

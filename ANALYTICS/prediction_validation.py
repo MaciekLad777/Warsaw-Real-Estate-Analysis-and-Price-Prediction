@@ -49,5 +49,6 @@ def observation_summary(frame):
 
 
 def cohorts(frame):
-    return {'recorded_all':frame, 'four_distinct_weeks':frame[frame.full_distinct_followup],
-            'resolved_observed':frame[frame.full_distinct_followup|frame.label.eq(1)]}
+    complete=frame.full_distinct_followup.fillna(False).astype(bool)
+    return {'recorded_all':frame, 'four_distinct_weeks':frame[complete],
+            'resolved_observed':frame[complete|frame.label.eq(1)]}

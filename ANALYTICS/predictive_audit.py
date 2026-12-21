@@ -16,22 +16,24 @@ def adaptive_name(method,weeks):
     return f'rolling-{method}-'+('expanding' if weeks is None else str(weeks)+'w')
 
 
+def adaptive_prediction(panel,test,origin,method,weeks):
+    train=panel[panel.label_available_date.lt(origin)&panel.label.notna()]
+    recent=train if weeks is None else train[train.label_available_date.ge(origin-pd.Timedelta(weeks=weeks))]
+    if recent.empty: raise ValueError('No mature adaptive training observations')
+    rate=recent.label.mean()
+    if method=='global': return np.full(len(test),rate)
+    grouped=recent.groupby('developer_key').label.agg(['sum','size'])
+    prior=(grouped['sum']+100*rate)/(grouped['size']+100)
+    return test.developer_key.map(prior).fillna(rate).to_numpy()
+
+
 def adaptive_scores(panel,origins):
     rows=[]
     for origin in sorted(pd.to_datetime(origins)):
         test=panel[panel.week_end.eq(origin)&panel.label.notna()]
-        train=panel[panel.label_available_date.lt(origin)&panel.label.notna()]
         x=test[['unit_key','week_end','developer_key','label']].copy()
         for method,weeks in ADAPTIVE:
-            recent=train if weeks is None else train[train.label_available_date.ge(origin-pd.Timedelta(weeks=weeks))]
-            if recent.empty: raise ValueError('No mature adaptive training observations')
-            rate=recent.label.mean()
-            pred=np.full(len(test),rate)
-            if method=='developer':
-                grouped=recent.groupby('developer_key').label.agg(['sum','size'])
-                prior=(grouped['sum']+100*rate)/(grouped['size']+100)
-                pred=test.developer_key.map(prior).fillna(rate).to_numpy()
-            x[adaptive_name(method,weeks)]=pred
+            x[adaptive_name(method,weeks)]=adaptive_prediction(panel,test,origin,method,weeks)
         rows.append(x)
     return pd.concat(rows,ignore_index=True)
 
@@ -44,6 +46,7 @@ def repricing(data,index,prior,out):
                     for week,g in dev.groupby('week_end') for name in names])
     development.to_csv(out/'adaptive_development.csv',index=False)
     selected=development.groupby('model').brier.mean().idxmin()
+    rank_candidate=development.groupby('model').ap.mean().idxmax()
     old=pd.read_parquet(prior).copy(); old.week_end=pd.to_datetime(old.week_end)
     test=adaptive_scores(panel,old.week_end.unique())
     new=panel[['unit_key','week_end','label','followup_state','distinct_followup_snapshots','full_distinct_followup']]
@@ -77,16 +80,26 @@ def repricing(data,index,prior,out):
     scores.to_parquet(out/'repricing_audit_predictions.parquet',index=False)
     # Paired error by developer plus nonoverlapping origin phases.
     intervals=[{'model':name,**bootstrap(scores.label.to_numpy(),scores[name].to_numpy(),scores['developer-prior'].to_numpy(),scores.developer_key)}
-               for name in ['selected_calibrated','challenger_calibrated',selected]]
+               for name in dict.fromkeys(['selected_calibrated','challenger_calibrated',selected,rank_candidate])]
     pd.DataFrame(intervals).to_csv(out/'repricing_paired_bootstrap.csv',index=False)
     phases=[]; anchor=scores.week_end.min()
     for phase in range(4):
         g=scores[((scores.week_end-anchor).dt.days//7)%4==phase]
-        for name in ['developer-prior','selected_calibrated','challenger_calibrated',selected]:
+        for name in dict.fromkeys(['developer-prior','selected_calibrated','challenger_calibrated',selected,rank_candidate]):
             phases.append({'phase':phase,'origins':g.week_end.nunique(),'model':name,**metrics(g.label,g[name])})
     pd.DataFrame(phases).to_csv(out/'repricing_disjoint_phases.csv',index=False)
-    return {'adaptive_candidate':selected,'test_n':len(scores),'events':int(scores.label.sum()),'status':'research_only',
-            'observation':observation[0]}
+    metric_table=pd.DataFrame(evidence)
+    base=metric_table[(metric_table.cohort=='recorded_all')&metric_table.model.eq('developer-prior')].iloc[0]
+    gate={}
+    for name in dict.fromkeys(['selected_calibrated','challenger_calibrated',selected,rank_candidate]):
+        row=metric_table[(metric_table.cohort=='recorded_all')&metric_table.model.eq(name)].iloc[0]
+        paired=next(r for r in intervals if r['model']==name)
+        gate[name]={'brier_improvement':bool(row.brier<base.brier),'ap_improvement':bool(row.ap>base.ap),
+                    'top_decile_lift':bool(row.top_decile_lift>=1.5),
+                    'calibration':bool(abs(row.mean_prediction-row.event_rate)<=.01),
+                    'cluster_interval':bool(paired['ci_high']<0)}
+    return {'adaptive_candidate':selected,'adaptive_rank_candidate':rank_candidate,'test_n':len(scores),'events':int(scores.label.sum()),'status':'research_only',
+            'gates_vs_developer_prior':gate,'observation':observation[0]}
 
 
 def matched(frame,methods):
@@ -147,6 +160,8 @@ def outlook(index,out):
                             'mae_pp':mae,'flat_mae_pp':float(flat),'skill':float(skill),'paired_ci_pp':ci,
                             'phase_counts':[r['n'] for r in phase],'supported_phase_count':len(supported),
                             'phase_gate':bool(supported and all(r['skill']>0 for r in supported)),
+                            'gates':{'min_disjoint_horizons':bool(max(r['n'] for r in phase)>=3),'mae_skill':bool(skill>=.1),
+                                     'negative_paired_interval':bool(ci[1]<0),'consistent_supported_phases':bool(supported and all(r['skill']>0 for r in supported))},
                             'status':'research_only'})
         forecasts.append(f)
     pd.DataFrame(rows).to_csv(out/'outlook_matched_metrics.csv',index=False)

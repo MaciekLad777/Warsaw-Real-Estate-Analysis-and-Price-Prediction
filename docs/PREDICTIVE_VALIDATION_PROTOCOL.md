@@ -15,3 +15,5 @@ Use exact Sunday-calendar horizons (4 and 8 weeks), valid positive index levels,
 ## Scheduled monitoring
 
 Preserve origin probabilities, model digest, input provenance, origin and target dates before outcomes. Evaluate mature archived origins in the weekly scheduler, include outcome matching and revision coverage, distinct-source observability and tie-neutral metrics. Evaluate missed mature origins on the next successful report using available source data; preserve prior evaluation vintage. Forecast evaluation requires supported same-segment calendar path and records the originally published versus recalculated origin index. Aggregate only eligible prospective outcomes, count genuinely non-overlapping windows and compare matched no-change baseline; retain research-only status and require independent reviewed release.
+
+Exploratory extension after the first replay: record a separate adaptive ranking candidate using mean-week development AP, then inspect the already reused test. Both adaptive candidates are preserved only for new prospective evidence; the primary probability-policy criterion remains development Brier.
