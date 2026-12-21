@@ -1,0 +1,30 @@
+{
+  "checked_at_utc": "2026-12-21T19:48:53.028919+00:00",
+  "requested_week": "2026-12-20",
+  "expected_week": "2026-12-20",
+  "latest_published_week": "2026-12-20",
+  "publication_status": "archive_preserved",
+  "sources": {
+    "catalog": {
+      "status": "checked",
+      "last_success": null,
+      "last_attempt": null
+    },
+    "offer_batch": {
+      "status": "unknown",
+      "last_success": null,
+      "last_attempt": null
+    },
+    "rcn_archive": {
+      "status": "unavailable",
+      "last_success": null,
+      "last_attempt": null
+    },
+    "rcn_wfs": {
+      "status": "failed",
+      "last_success": null,
+      "last_attempt": null
+    }
+  },
+  "latest_source_observation": "2026-12-20"
+}
