@@ -1,0 +1,33 @@
+{
+  "selected": "balanced_2km",
+  "selection_reason": "Common-support development MdAPE with 60% minimum coverage and 5% balanced-method preference",
+  "development": [
+    {
+      "method": "balanced_2km",
+      "coverage": 0.8190115253509426,
+      "common_mdape": 0.06822120316925658
+    },
+    {
+      "method": "balanced_3km",
+      "coverage": 0.9612386224701984,
+      "common_mdape": 0.07202811135714828
+    },
+    {
+      "method": "legacy",
+      "coverage": 1.0,
+      "common_mdape": 0.05737500050556032
+    },
+    {
+      "method": "local_1km",
+      "coverage": 0.35191788666089385,
+      "common_mdape": 0.0730961995236284
+    },
+    {
+      "method": "local_2km",
+      "coverage": 0.8190115253509426,
+      "common_mdape": 0.07628242034537612
+    }
+  ],
+  "source_asof": "2026-12-20",
+  "comparison_population": "historical retrospective and synthetic; no untouched offer-sale outcomes"
+}
