@@ -54,3 +54,9 @@ A true source outage cannot be solved solely by retrying. The pipeline distingui
 | [Production status deployment 50884457654](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/actions/runs/50884457654) | Existing analytical vintage skipped recomputation, committed-site export and health status succeeded, Pages deployment succeeded. |
 
 The actual RCN provider outage is still present. Recovery is confirmed under deterministic simulated failure and recovery, while live source recovery depends on the external endpoint. The deployed workflows continue to retry on schedule. No new analytical date has been artificially generated during these tests.
+
+### Final status deployment
+
+[Run 50885254025](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/actions/runs/50885254025) completed after the real RCN failure. HTTP 200 on the report and status JSON; catalog and offer batch are `checked`, archive `failed` (HTTPError), WFS `failed` (ConnectTimeout), `latest_published_week=2026-12-20`, `publication_status=archive_preserved`. Git diff confirmed the published `report.json` and `candidates.json` are byte-for-byte unchanged against the earlier archive commit. The updated browser script passes `node --check`.
+
+The full ingestion job ended red as expected because both RCN sources remained unavailable, while the subsequent historical quality audit completed successfully. The public [service status](https://macieklad777.github.io/Warsaw-Real-Estate-Analysis-and-Price-Prediction/service-status.json) exposes both source failures alongside the successful offers checks and the last successful WFS date. The new status UI was validated via HTTP and JavaScript syntax; a fresh interactive browser check could not be completed because the browser automation runtime failed to initialize.
