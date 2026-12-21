@@ -3,7 +3,8 @@ on:
   push:
     branches: [weekly-intelligence]
     paths:
-      - 'ANALYTICS/valuation*.py'
+      - 'ANALYTICS/valuation_model.py'
+      - 'ANALYTICS/valuation_research.py'
       - 'ANALYTICS/requirements-valuation.txt'
       - 'NOTEBOOKS/03_Valuation_Experiments.ipynb'
       - '.github/workflows/valuation-research.yml'
@@ -51,6 +52,10 @@ jobs:
         run: python -m ANALYTICS.execute_notebook NOTEBOOKS/03_Valuation_Experiments.ipynb
       - name: Preserve results and production bundle
         run: |
+          if [ -f MODEL/weekly_valuation/valuation_model.joblib ]; then
+            echo 'Frozen valuation release exists. Keep regenerated research in artifacts; promotion is a separate reviewed action.'
+            exit 0
+          fi
           mkdir -p docs/evidence/valuation MODEL/weekly_valuation
           cp generated-research/valuation/*.csv generated-research/valuation/*.json docs/evidence/valuation/
           cp generated-research/valuation/valuation_model.joblib MODEL/weekly_valuation/

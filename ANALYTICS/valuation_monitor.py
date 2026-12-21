@@ -22,7 +22,7 @@ def deed_population(raw):
              raw[['longitude','latitude',*FEATURES[1:]]].notna().all(axis=1)].copy()
     data['valuation_date']=pd.to_datetime(data.deed_date,errors='coerce')
     data=data[data.valuation_date.ge('2023-01-01') & data.market.isin(['primary','secondary']) &
-              data.area_m2.between(15,250) & data.target_price_per_m2.gt(0)]
+              data.target_price_per_m2.gt(0)]
     if not data.transaction_key.is_unique:
         raise ValueError('Duplicate transaction identity in valuation population')
     return data
