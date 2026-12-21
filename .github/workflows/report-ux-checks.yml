@@ -1,0 +1,94 @@
+name: Validate buyer report presentation
+on:
+  push:
+    branches: [weekly-intelligence]
+    paths:
+      - '.github/workflows/report-ux-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      WEEKLY_DUCKDB_MEMORY: 6GB
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: weekly-reports
+          path: archived
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r ANALYTICS/requirements.txt -r ANALYTICS/requirements-valuation.txt playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Validate renderer immutability and asset integrity
+        run: |
+          python -m unittest discover -s tests -p test_report_presentation.py -v
+          node --check REPORTS/report.js
+          node --check REPORTS/charts.js
+      - name: Retrieve frozen input
+        id: foundation
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: weekly-data-foundation-2026-12-20
+          path: generated-data
+          run-id: 50638991822
+          github-token: ${{ github.token }}
+      - uses: actions/checkout@v4
+        if: steps.foundation.outcome != 'success'
+        with:
+          ref: 399ae1ed70a42d4d851a9fcbce94971aee2c3bfe
+          path: market-data
+      - uses: actions/checkout@v4
+        if: steps.foundation.outcome == 'success'
+        with:
+          ref: 399ae1ed70a42d4d851a9fcbce94971aee2c3bfe
+          path: market-data
+          sparse-checkout: last_run.json
+          sparse-checkout-cone-mode: false
+      - name: Rebuild pinned foundation if necessary
+        if: steps.foundation.outcome != 'success'
+        run: python -m ANALYTICS.prepare_data --data market-data --out generated-data --as-of 2026-12-20
+      - name: Render normal weekly data and presentation
+        run: python -m ANALYTICS.weekly_report --data generated-data --archive product-preview --work generated-weekly --source-dir market-data --as-of 2026-12-20
+      - name: Assemble separate product demo and historical presentation
+        run: |
+          python - <<'PY'
+          import hashlib,shutil,json
+          from pathlib import Path
+          from ANALYTICS.report_presentation import render_report,render_archive
+          source=Path('archived/site')
+          site=Path('presentation-release/site')
+          shutil.copytree(source,site)
+          historical=site/'weeks/2026-12-20'
+          files=['report.json','candidates.json','weekly_offer_index.csv','monthly_transaction_index.csv','district_weekly_links.csv','offer_coverage.csv','asking-index.png','deed-index.png','coverage.png']
+          hashes={name:hashlib.sha256((historical/name).read_bytes()).hexdigest() for name in files}
+          render_report(historical,'weekly')
+          assert hashes=={name:hashlib.sha256((historical/name).read_bytes()).hexdigest() for name in files}
+          demo=site/'demo/2026-12-20'
+          shutil.copytree('product-preview/site/weeks/2026-12-20',demo,dirs_exist_ok=True)
+          frozen=json.loads((demo/'report.json').read_text())
+          assert frozen['source_revision']=='399ae1ed70a42d4d851a9fcbce94971aee2c3bfe'
+          assert frozen['peer_candidates']==62 and frozen['peer_context_candidates']==2125
+          assert frozen['repricing_status']==frozen['outlook_status']=='research_only'
+          render_report(demo,'demo')
+          render_archive(site)
+          Path('presentation-release/immutability.json').write_text(json.dumps(hashes,indent=2))
+          print('Historical analytic files byte-for-byte unchanged; independent frozen demo rendered.')
+          PY
+      - name: Browser acceptance checks (desktop, mobile, live data)
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 --directory presentation-release/site > /tmp/ux-server.log 2>&1 &
+          python tests/report_browser_check.py --url http://127.0.0.1:8765 --output presentation-release/qa
+      - name: Save tested release and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: buyer-report-presentation
+          path: presentation-release/
+          retention-days: 30
