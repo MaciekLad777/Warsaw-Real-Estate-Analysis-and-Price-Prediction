@@ -3,6 +3,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+import subprocess
+import tarfile
+import io
 import numpy as np
 import pandas as pd
 from ANALYTICS.market_index import weekly_index, BASE
@@ -29,5 +32,17 @@ class ReliabilityTests(unittest.TestCase):
             root=Path(tmp); site=root/'site'; source=root/'source'; source.mkdir(); report=site/'weeks/2026-12-20/report.json'; report.parent.mkdir(parents=True); report.write_text('{"original":true}')
             original=report.read_bytes(); (source/'source_health.json').write_text(json.dumps({'rcn_wfs':{'status':'failed','last_success':'2026-12-20','last_attempt':'2026-12-27'},'catalog':{'status':'checked','last_success':'2026-12-27','last_attempt':'2026-12-27'}}))
             result=operational_status(site,source,'2026-12-27','build_failed',datetime(2026,12,28,12,tzinfo=timezone.utc)); self.assertEqual(result['latest_published_week'],'2026-12-20'); self.assertEqual(result['expected_week'],'2026-12-27'); self.assertEqual(result['sources']['rcn_wfs']['status'],'failed'); self.assertEqual(report.read_bytes(),original)
+
+    def test_archive_export_excludes_partial_failed_build(self):
+        with TemporaryDirectory() as tmp:
+            repo=Path(tmp)/'repo'; repo.mkdir(); source=Path(tmp)/'source'; source.mkdir(); export=Path(tmp)/'export'; export.mkdir()
+            def git(*args): return subprocess.check_output(['git','-C',str(repo),*args],stderr=subprocess.STDOUT)
+            git('init'); git('config','user.name','Fixture'); git('config','user.email','fixture@example.invalid')
+            good=repo/'site/weeks/2026-12-20/report.json'; good.parent.mkdir(parents=True); good.write_text('{"original":true}')
+            git('add','site'); git('commit','-m','Initial complete vintage')
+            bad=repo/'site/weeks/2026-12-27/report.json'; bad.parent.mkdir(parents=True); bad.write_text('{"partial":true}')
+            packed=git('archive','HEAD','site')
+            with tarfile.open(fileobj=io.BytesIO(packed)) as f: f.extractall(export,filter='data')
+            result=operational_status(export/'site',source,'2026-12-27','build_failed',datetime(2026,12,28,12,tzinfo=timezone.utc)); self.assertEqual(result['latest_published_week'],'2026-12-20'); self.assertFalse((export/'site/weeks/2026-12-27').exists())
 
 if __name__=='__main__': unittest.main()
