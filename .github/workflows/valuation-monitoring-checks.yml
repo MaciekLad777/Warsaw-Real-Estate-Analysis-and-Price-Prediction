@@ -1,0 +1,91 @@
+name: Check valuation monitoring and challenger safeguards
+on:
+  push:
+    branches: [weekly-intelligence]
+    paths:
+      - '.github/workflows/valuation-monitoring-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r ANALYTICS/requirements.txt -r ANALYTICS/requirements-valuation.txt
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -p test_valuation_monitor.py -v
+      - name: Confirm evaluation on known synthetic post-release deeds
+        run: |
+          python - <<'PY'
+          import pandas as pd
+          import numpy as np
+          from ANALYTICS.valuation_monitor import FEATURES,evaluate_deeds,persistent_flags
+          class Dummy:
+              def predict(self,df):
+                  return np.repeat(12000.,len(df))
+          rows=[]
+          for date in ['2026-12-31','2027-01-15','2027-02-15','2027-03-15']:
+              for market in ['primary','secondary']:
+                  for n in range(300):
+                      rows.append(dict(transaction_key=f'{date}/{market}/{n}',deed_date=date,strict_eligible=True,
+                         district='Wola',market=market,longitude=21.,latitude=52.2,target_price_per_m2=10000.,
+                         **{k:50. for k in FEATURES}))
+          raw=pd.DataFrame(rows)
+          bundle={'as_of':'2026-12-20','districts':['Wola'],'models':{'geo':Dummy(),'district':Dummy()},
+                  'calibration':{mode:{market:{'0.8':.05,'0.9':.08} for market in ('primary','secondary')} for mode in ('geo','district')}}
+          metrics,predictions=evaluate_deeds(bundle,raw,'2027-02-28')
+          assert len(predictions)==1800 and set(predictions.month)=={'2027-01','2027-02'}
+          assert len(persistent_flags(metrics))==3
+          assert all('systematic_bias' in r['flags'] for r in persistent_flags(metrics))
+          print('Synthetic post-release cohorts excluded December/March, detected persistent +20% bias and undercoverage.')
+          PY
+      - name: Retrieve frozen input
+        id: foundation
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: weekly-data-foundation-2026-12-20
+          path: generated-data
+          run-id: 50638991822
+          github-token: ${{ github.token }}
+      - uses: actions/checkout@v4
+        if: steps.foundation.outcome != 'success'
+        with:
+          ref: 399ae1ed70a42d4d851a9fcbce94971aee2c3bfe
+          path: market-data
+      - name: Rebuild frozen foundation if needed
+        if: steps.foundation.outcome != 'success'
+        run: python -m ANALYTICS.prepare_data --data market-data --out generated-data --as-of 2026-12-20
+      - name: Render isolated weekly service with monitoring
+        run: python -m ANALYTICS.weekly_report --data generated-data --archive preview --work generated-weekly --source-dir market-data --as-of 2026-12-20
+      - name: Execute challenger gate on actual release data
+        run: python -m ANALYTICS.valuation_challenger --data generated-data --quality preview/monitoring/2026-12-20/valuation_quality.json --model MODEL/weekly_valuation/valuation_model.joblib --out challenger-review
+      - name: Verify the current gate correctly waits and model is immutable
+        run: |
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          r=json.loads(Path('challenger-review/challenger_review.json').read_text())
+          assert not r['gate']['pass'] and r['window'] is None
+          assert r['gate']['status']=='awaiting_review_and_independent_mature_test_window'
+          assert r['champion_sha256']==hashlib.sha256(Path('MODEL/weekly_valuation/valuation_model.joblib').read_bytes()).hexdigest()
+          q=json.loads(Path('preview/site/weeks/2026-12-20/valuation_quality.json').read_text())
+          assert q['reference_status']=='available' and q['deed_status']=='awaiting_supported_post_release_deeds'
+          assert q['offer_health']['flags']==[]
+          assert q['model_sha256']==r['champion_sha256']
+          print('Release remains frozen and no unavailable accuracy measure is invented.')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: valuation-monitoring-checks
+          path: |
+            challenger-review/
+            preview/site/
+          retention-days: 30
