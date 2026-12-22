@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-21",
+  "as_of": "2026-12-22",
   "ingestion": {
     "catalog_resources": 123422,
     "attempted_resources": 123422,
@@ -85,7 +85,7 @@
     "maximum_sources_on_one_day": 297
   },
   "current_windows": {
-    "2026-12-21": {
+    "2026-12-22": {
       "datasets_with_recent_files": 306,
       "plausible_candidate_rows": 20605,
       "candidate_rows_with_unit_key": 20605,
@@ -129,7 +129,7 @@
       "identifiable_rooms_present": 562,
       "identifiable_floor_present": 555,
       "identifiable_coordinate_address_conflict": 0,
-      "median_price_per_m2": 17256.9,
+      "median_price_per_m2": 17253.0,
       "future_effective_dates": 5,
       "units_from_same_day_source": 7545
     },
