@@ -1,0 +1,6 @@
+{
+  "name": "warsaw-catalog-probe",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-23",
+  "placement": { "region": "gcp:europe-central2" }
+}

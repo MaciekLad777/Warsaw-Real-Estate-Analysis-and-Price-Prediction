@@ -1,4 +1,5 @@
 import json
+import os
 import tarfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -12,6 +13,16 @@ import wfs_rcn
 import ovh_rcn
 
 class IngestionPipelineTests(TestCase):
+    def test_catalog_relay_is_only_used_for_the_government_api(self):
+        client = mock.Mock()
+        client.get.return_value.content = b'data'
+        with mock.patch.dict(os.environ, {'DANE_GOV_RELAY_URL': 'https://catalog.example', 'DANE_GOV_RELAY_TOKEN': 'test-token'}), mock.patch.object(update.LOCAL, 'session', client, create=True):
+            self.assertEqual(update.get('https://api.dane.gov.pl/resources?page=2'), b'data')
+            client.get.assert_called_once_with('https://catalog.example/resources?page=2', headers={'Authorization': 'Bearer test-token'}, timeout=(15, 60))
+            client.get.reset_mock()
+            self.assertEqual(update.get('https://wms2.um.warszawa.pl/geoserver/rcn/wfs'), b'data')
+            client.get.assert_called_once_with('https://wms2.um.warszawa.pl/geoserver/rcn/wfs', timeout=(15, 45))
+
     def test_ovh_checkpoint_import_and_stale_rejection(self):
         now = datetime(2026, 12, 23, 12, tzinfo=timezone.utc)
         with TemporaryDirectory() as tmp:

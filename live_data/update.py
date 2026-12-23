@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta, datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urljoin, urlsplit, unquote, urlencode
+from urllib.parse import urljoin, urlsplit, urlunsplit, unquote, urlencode
 
 import pandas as pd
 import pyarrow as pa
@@ -41,6 +41,17 @@ def session():
 def get(url):
     if not hasattr(LOCAL, 'session'):
         LOCAL.session = session()
+    relay_url = os.environ.get('DANE_GOV_RELAY_URL')
+    relay_token = os.environ.get('DANE_GOV_RELAY_TOKEN')
+    original = urlsplit(url)
+    if relay_url and relay_token and original.scheme == 'https' and original.netloc == 'api.dane.gov.pl':
+        relay = urlsplit(relay_url)
+        if relay.scheme != 'https' or not relay.netloc or relay.username or relay.password:
+            raise RuntimeError('Invalid public catalog relay URL')
+        destination = urlunsplit((relay.scheme, relay.netloc, original.path, original.query, ''))
+        response = LOCAL.session.get(destination, headers={'Authorization': f'Bearer {relay_token}'}, timeout=(15, 60))
+        response.raise_for_status()
+        return response.content
     response = LOCAL.session.get(url, timeout=(15, 45))
     response.raise_for_status()
     return response.content

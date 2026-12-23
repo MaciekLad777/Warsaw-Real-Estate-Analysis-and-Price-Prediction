@@ -58,6 +58,8 @@ jobs:
         id: ingest
         env:
           MODE: ${{ inputs.mode || (github.event_name == 'push' && 'backfill' || 'daily') }}
+          DANE_GOV_RELAY_URL: ${{ secrets.DANE_GOV_RELAY_URL }}
+          DANE_GOV_RELAY_TOKEN: ${{ secrets.DANE_GOV_RELAY_TOKEN }}
         run: |
           git -C market-data config user.name 'github-actions[bot]'
           git -C market-data config user.email '41898282+github-actions[bot]@users.noreply.github.com'
