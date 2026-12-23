@@ -1,0 +1,30 @@
+name: Source connectivity diagnostics
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/source-connectivity.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe official public data endpoints
+        shell: pwsh
+        run: |
+          $urls = @(
+            'https://api.dane.gov.pl/resources?per_page=1',
+            'https://architektura.um.warszawa.pl/udostepniane-dane-rcn1',
+            'https://wms2.um.warszawa.pl/geoserver/rcn/wfs?service=WFS&request=GetCapabilities',
+            'https://mapy.geoportal.gov.pl/wss/service/rcn?service=WFS&request=GetCapabilities'
+          )
+          foreach ($url in $urls) {
+            try {
+              $response = Invoke-WebRequest -Uri $url -TimeoutSec 20
+              Write-Output "$url : HTTP $($response.StatusCode), $($response.RawContentLength) bytes"
+            } catch {
+              Write-Output "$url : $($_.Exception.Message)"
+            }
+          }
