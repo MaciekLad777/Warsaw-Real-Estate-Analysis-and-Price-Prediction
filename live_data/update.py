@@ -337,7 +337,7 @@ def main():
     more = bool(pending) if batch_ok else False
     if due(health, 'rcn_archive', today, args.force_check):
         check(health, 'rcn_archive', lambda: update_rcn(data))
-    if due(health, 'rcn_wfs', today, args.force_check):
+    if args.ovh_export is not None or due(health, 'rcn_wfs', today, args.force_check):
         imported = False
         if args.ovh_export is not None:
             from ovh_rcn import import_checkpoint

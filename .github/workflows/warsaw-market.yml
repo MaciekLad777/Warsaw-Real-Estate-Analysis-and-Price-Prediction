@@ -64,10 +64,14 @@ jobs:
           mode="$MODE"
           for chunk in 1 2 3 4 5; do
             force=()
+            ovh=()
+            if [ "$chunk" = 1 ]; then
+              ovh=(--ovh-export ovh-rcn.tar.gz)
+            fi
             if [ "$chunk" = 1 ] && [ "$GITHUB_EVENT_NAME" = push ]; then
               force=(--force-check)
             fi
-            python live_data/update.py --data market-data --mode "$mode" --batch-size 500 --ovh-export ovh-rcn.tar.gz "${force[@]}"
+            python live_data/update.py --data market-data --mode "$mode" --batch-size 500 "${ovh[@]}" "${force[@]}"
             git -C market-data add asking rcn last_run.json source_health.json
             if [ -f market-data/last_daily_check.json ]; then git -C market-data add last_daily_check.json; fi
             if ! git -C market-data diff --cached --quiet; then
