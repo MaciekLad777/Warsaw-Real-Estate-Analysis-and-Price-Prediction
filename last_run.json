@@ -1,5 +1,5 @@
 {
-  "run_id": "20261223T150554602275",
+  "run_id": "20261223T150914760358",
   "mode": "backfill",
   "catalog_resources": 123685,
   "attempted_resources": 123685,
@@ -15,7 +15,7 @@
   "first_observed": "2025-07-28",
   "last_observed": "2026-12-20",
   "future_dated_resources": 1,
-  "more": true,
+  "more": false,
   "offers_status": "checked",
   "rcn_status": "failed",
   "archive_status": "failed",
