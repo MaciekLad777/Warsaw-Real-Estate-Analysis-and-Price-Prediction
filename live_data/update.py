@@ -65,31 +65,40 @@ def pages(url):
         time.sleep(0.25)
 
 
+def catalog_day_pages(day):
+    # Explicit pagination remains complete even when the API omits next links.
+    next_day = day + timedelta(days=1)
+    params = {'created[gte]': day.isoformat(), 'created[lt]': next_day.isoformat(), 'sort': 'id', 'per_page': 100}
+    count = None
+    seen = set()
+    number = 1
+    result = []
+    while count is None or len(seen) < count:
+        params['page'] = number
+        page = json.loads(get(f'{API}/resources?{urlencode(params)}'))
+        if count is None:
+            count = page['meta']['count']
+        ids = {item['id'] for item in page['data']}
+        if (not ids and len(seen) < count) or seen.intersection(ids):
+            raise RuntimeError(f'Incomplete catalog pagination for {day}: {len(seen)}/{count} resources')
+        seen.update(ids)
+        result.append(page)
+        number += 1
+        time.sleep(0.25)
+    print(f'Catalog date {day}: {len(seen)} resources (initial count {count})', flush=True)
+    return result
+
+
 def recent_catalog_pages(since, through):
-    # The API stops advertising next links after page 100 even when
-    # meta.count reports more records. Bound each query to one calendar day,
-    # and explicitly request remaining pages if a busy day exceeds that cap.
-    day = since
-    while day <= through:
-        next_day = day + timedelta(days=1)
-        params = {'created[gte]': day.isoformat(), 'created[lt]': next_day.isoformat(), 'sort': 'id', 'per_page': 100}
-        count = None
-        seen = set()
-        number = 1
-        while count is None or len(seen) < count:
-            params['page'] = number
-            page = json.loads(get(f'{API}/resources?{urlencode(params)}'))
-            if count is None:
-                count = page['meta']['count']
-            ids = {item['id'] for item in page['data']}
-            if (not ids and len(seen) < count) or seen.intersection(ids):
-                raise RuntimeError(f'Incomplete catalog pagination for {day}: {len(seen)}/{count} resources')
-            seen.update(ids)
-            yield page
-            number += 1
-            time.sleep(0.25)
-        print(f'Catalog date {day}: {len(seen)} resources (initial count {count})', flush=True)
-        day = next_day
+    # Independent calendar-day windows can be retrieved concurrently without
+    # increasing the number of requests. Each day retains its completeness check.
+    days = [since + timedelta(days=offset) for offset in range((through-since).days+1)]
+    if not days:
+        return
+    with ThreadPoolExecutor(max_workers=min(3, len(days))) as pool:
+        for offset in range(0, len(days), 3):
+            for day_pages in pool.map(catalog_day_pages, days[offset:offset+3]):
+                yield from day_pages
 
 
 def resource(item, dataset_id=None):
@@ -114,13 +123,14 @@ def refresh_catalog(catalog, data):
     for path in (data/'asking/resources').glob('*.parquet'):
         record = pd.read_parquet(path, columns=['dataset_id', 'warsaw_rows'])
         confirmed.update(record.loc[record.warsaw_rows.gt(0),'dataset_id'].astype(str))
-    since_date = date.today() - timedelta(days=4)
+    today = datetime.now(timezone.utc).date()
+    since_date = today - timedelta(days=4)
     marker = data/'last_daily_check.json'
     if marker.exists():
         last_success = date.fromisoformat(json.loads(marker.read_text(encoding='utf-8'))['date'])
         since_date = min(since_date, last_success - timedelta(days=2))
     found = []
-    for page in recent_catalog_pages(since_date, date.today()):
+    for page in recent_catalog_pages(since_date, today):
         for item in page['data']:
             r = resource(item)
             regions = item['attributes'].get('regions') or []
@@ -330,7 +340,7 @@ def main():
         if not pq.read_schema(path).equals(schema, check_metadata=False):
             pq.write_table(pq.read_table(path).cast(schema), path)
     daily_marker = data/'last_daily_check.json'
-    today = str(date.today())
+    today = str(datetime.now(timezone.utc).date())
     health = load_health(data)
     if due(health, 'catalog', today, args.force_check):
         def refresh_and_save():

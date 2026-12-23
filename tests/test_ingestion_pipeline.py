@@ -67,6 +67,16 @@ class IngestionPipelineTests(TestCase):
             pages = list(update.recent_catalog_pages(date(2026, 12, 21), date(2026, 12, 21)))
         self.assertEqual(sum(len(page['data']) for page in pages), 201)
 
+    def test_recent_catalog_keeps_all_day_windows(self):
+        def response(url):
+            from urllib.parse import urlsplit, parse_qs
+            query = parse_qs(urlsplit(url).query)
+            day = query['created[gte]'][0]
+            return json.dumps({'meta': {'count': 1}, 'data': [{'id': day}]})
+        with mock.patch.object(update, 'get', side_effect=response), mock.patch.object(update.time, 'sleep'):
+            pages = list(update.recent_catalog_pages(date(2026, 12, 19), date(2026, 12, 23)))
+        self.assertEqual([page['data'][0]['id'] for page in pages], [f'2026-12-{day}' for day in range(19,24)])
+
     def test_archive_links_accept_revised_annual_and_historic_files(self):
         html = '''<a href="/documents/zbior_danych_rciwn_2002_2005_wynik.zip/uuid">old</a>
         <a href="/documents/zbior_danych_rciwn_2026_20261101_wynik.zip">November</a>
