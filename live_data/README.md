@@ -19,6 +19,12 @@ The archive discovery accepts both historical year ranges and annual files with 
 
 The provider catalog can omit the next-page link after page 100 while still reporting more matching resources. Recent catalog discovery uses bounded creation-date queries, explicit page numbers and a count/duplicate check. It reports an incomplete scan as a failure instead of advancing the successful checkpoint. Code pushes affecting this workflow force a fresh source check on the first batch.
 
+### December 23, 2026 source incident
+
+The official Warsaw archive listing and both RCN WFS services responded from a local connection. The municipal WFS returned 785 records in the overlapping update window, increasing the stored change ledger from 1,769 to 2,051. The source-version watermark advanced from December 17 to December 21. All eight archive periods were recognized, including the dated 2026 archive. The national bulk GeoPackage was also checked, but its December 10 file modification date predates the recovered municipal watermark.
+
+The hosted Linux ingestion run [51396792829](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/actions/runs/51396792829) encountered connection timeouts on dane.gov.pl and both WFS endpoints and HTTP 403 on the municipal archive page. A separate read-only [Windows runner probe](https://github.com/MaciekLad777/Warsaw-Real-Estate-Analysis-and-Price-Prediction/actions/runs/51397273933) reproduced these four outcomes. These observations establish a hosted connectivity problem; the upstream network or access-rule cause remains unconfirmed. The workflow retains its existing scheduling, source failure notification and persisted last successful records. The manual connectivity workflow can be rerun to distinguish endpoint reachability from ingestion logic failures.
+
 ## Coverage and quality audit
 
 After the historical queue is empty, the workflow runs `audit_market.py` and saves the measured coverage and quality results to `market-data/audit/`. The report distinguishes source resource completeness, stored document rows, reconstructed date observations, identifiable unit candidates, market comparison counts, and deed records. It records source freshness, invalid dates, quality exclusions, duplicate-content ratios, missing fields, district resolution, price consistency, and external URL mutability risk.
