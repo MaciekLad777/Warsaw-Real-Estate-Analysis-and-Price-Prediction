@@ -1,5 +1,5 @@
 {
-  "run_id": "20261223T174102558839",
+  "run_id": "20261223T204216708181",
   "mode": "backfill",
   "catalog_resources": 123685,
   "attempted_resources": 123685,
@@ -17,8 +17,8 @@
   "future_dated_resources": 1,
   "more": false,
   "offers_status": "degraded",
-  "rcn_status": "failed",
+  "rcn_status": "checked",
   "archive_status": "failed",
-  "wfs_status": "failed",
+  "wfs_status": "checked",
   "catalog_status": "failed"
 }
