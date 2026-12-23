@@ -306,6 +306,7 @@ def main():
     parser.add_argument('--mode', choices=['daily','backfill'], required=True)
     parser.add_argument('--batch-size', type=int, default=2500)
     parser.add_argument('--force-check', action='store_true', help='Repeat successful source checks today')
+    parser.add_argument('--ovh-export', type=Path, help='Prefer the independent OVH transaction checkpoint')
     args = parser.parse_args()
     data = args.data.resolve()
     catalog_path = data/'asking/catalog.parquet'
@@ -337,7 +338,14 @@ def main():
     if due(health, 'rcn_archive', today, args.force_check):
         check(health, 'rcn_archive', lambda: update_rcn(data))
     if due(health, 'rcn_wfs', today, args.force_check):
-        check(health, 'rcn_wfs', lambda: update_wfs(data, get))
+        imported = False
+        if args.ovh_export is not None:
+            from ovh_rcn import import_checkpoint
+            imported, worker_health = check(health, 'rcn_wfs', lambda: import_checkpoint(data, args.ovh_export))
+            if imported:
+                health['rcn_wfs'].update(last_attempt=worker_health['last_attempt'], last_success=worker_health['last_success'])
+        if not imported:
+            check(health, 'rcn_wfs', lambda: update_wfs(data, get))
     atomic_json(data/'source_health.json', health)
     catalog_status = health['catalog']['status']
     archive_status = health['rcn_archive']['status']

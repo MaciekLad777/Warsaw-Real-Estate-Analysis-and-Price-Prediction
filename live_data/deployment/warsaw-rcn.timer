@@ -1,0 +1,9 @@
+[Unit]
+Description=Twice daily Warsaw transaction update ahead of GitHub data ingestion
+[Timer]
+OnCalendar=*-*-* 06:45:00 UTC
+OnCalendar=*-*-* 15:45:00 UTC
+Persistent=true
+Unit=warsaw-rcn.service
+[Install]
+WantedBy=timers.target

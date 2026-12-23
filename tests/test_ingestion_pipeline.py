@@ -1,5 +1,6 @@
 import json
-from datetime import date
+import tarfile
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, mock
@@ -8,8 +9,43 @@ import pandas as pd
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'live_data'))
 from live_data import update
 import wfs_rcn
+import ovh_rcn
 
 class IngestionPipelineTests(TestCase):
+    def test_ovh_checkpoint_import_and_stale_rejection(self):
+        now = datetime(2026, 12, 23, 12, tzinfo=timezone.utc)
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            checkpoint = root/'checkpoint'
+            checkpoint.mkdir()
+            version = '2026-12-21T15:44:08+00:00'
+            pd.DataFrame({'source_key': ['a'], 'source_version': [version]}).to_parquet(checkpoint/'changes.parquet')
+            (checkpoint/'manifest.json').write_text(json.dumps({'stored_changes': 1, 'latest_source_version': version}))
+            health = {'status': 'checked', 'last_attempt': now.isoformat(), 'last_success': now.isoformat(), 'sha256': {name: ovh_rcn.digest(checkpoint/name) for name in ovh_rcn.FILES}}
+            export = root/'export.tar.gz'
+            def pack():
+                (checkpoint/'health.json').write_text(json.dumps(health))
+                with tarfile.open(export, 'w:gz') as archive:
+                    for name in (*ovh_rcn.FILES, 'health.json'):
+                        archive.add(checkpoint/name, arcname=name)
+            pack()
+            target = root/'data'
+            result = ovh_rcn.import_checkpoint(target, export, now=now)
+            self.assertEqual(result['status'], 'checked')
+            path = target/'rcn/wfs/changes.parquet'
+            before = path.read_bytes()
+            health['last_attempt'] = (now-timedelta(hours=31)).isoformat()
+            pack()
+            with self.assertRaisesRegex(RuntimeError, 'failed or stale'):
+                ovh_rcn.import_checkpoint(target, export, now=now)
+            self.assertEqual(path.read_bytes(), before)
+            health['last_attempt'] = now.isoformat()
+            health['sha256']['changes.parquet'] = 'wrong'
+            pack()
+            with self.assertRaisesRegex(RuntimeError, 'checksum mismatch'):
+                ovh_rcn.import_checkpoint(target, export, now=now)
+            self.assertEqual(path.read_bytes(), before)
+
     def test_recent_catalog_continues_after_missing_next_link(self):
         def response(url):
             from urllib.parse import urlsplit, parse_qs

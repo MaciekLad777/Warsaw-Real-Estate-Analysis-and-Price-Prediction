@@ -37,6 +37,23 @@ jobs:
           cache: pip
           cache-dependency-path: live_data/requirements.txt
       - run: pip install -r live_data/requirements.txt
+      - name: Fetch read-only OVH transaction checkpoint
+        env:
+          OVH_EXPORT_KEY: ${{ secrets.WARSAW_RCN_EXPORT_KEY }}
+          OVH_HOST_KEY: ${{ secrets.WARSAW_RCN_HOST_KEY }}
+        run: |
+          umask 077
+          key=$(mktemp)
+          hosts=$(mktemp)
+          trap 'rm -f "$key" "$hosts"' EXIT
+          printf '%s\n' "$OVH_EXPORT_KEY" > "$key"
+          printf '%s\n' "$OVH_HOST_KEY" > "$hosts"
+          if ssh -n -T -i "$key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$hosts" warsaw-rcn-export@vps-bcc37552.vps.ovh.net > ovh-rcn.tar.gz.tmp; then
+            mv ovh-rcn.tar.gz.tmp ovh-rcn.tar.gz
+          else
+            rm -f ovh-rcn.tar.gz.tmp
+            echo '::warning::OVH export unavailable; ingestion will try direct WFS access'
+          fi
       - name: Ingest and persist resumable checkpoints
         id: ingest
         env:
@@ -50,7 +67,7 @@ jobs:
             if [ "$chunk" = 1 ] && [ "$GITHUB_EVENT_NAME" = push ]; then
               force=(--force-check)
             fi
-            python live_data/update.py --data market-data --mode "$mode" --batch-size 500 "${force[@]}"
+            python live_data/update.py --data market-data --mode "$mode" --batch-size 500 --ovh-export ovh-rcn.tar.gz "${force[@]}"
             git -C market-data add asking rcn last_run.json source_health.json
             if [ -f market-data/last_daily_check.json ]; then git -C market-data add last_daily_check.json; fi
             if ! git -C market-data diff --cached --quiet; then

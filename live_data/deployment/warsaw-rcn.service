@@ -1,0 +1,27 @@
+[Unit]
+Description=Warsaw market official transaction ingestion
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=warsaw-rcn
+Group=warsaw-rcn
+WorkingDirectory=/var/lib/warsaw-rcn
+Environment=HOME=/var/lib/warsaw-rcn
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=OMP_NUM_THREADS=1
+Environment=OPENBLAS_NUM_THREADS=1
+UMask=0027
+ExecStart=/opt/warsaw-rcn/venv/bin/python /opt/warsaw-rcn/live_data/ovh_rcn.py --root /var/lib/warsaw-rcn
+TimeoutStartSec=20min
+Nice=10
+CPUQuota=50%
+MemoryHigh=1G
+MemoryMax=1536M
+IOWeight=20
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/warsaw-rcn
