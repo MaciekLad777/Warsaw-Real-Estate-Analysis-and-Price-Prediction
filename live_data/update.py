@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta, datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urljoin, urlsplit, unquote
+from urllib.parse import urljoin, urlsplit, unquote, urlencode
 
 import pandas as pd
 import pyarrow as pa
@@ -54,6 +54,33 @@ def pages(url):
         time.sleep(0.25)
 
 
+def recent_catalog_pages(since, through):
+    # The API stops advertising next links after page 100 even when
+    # meta.count reports more records. Bound each query to one calendar day,
+    # and explicitly request remaining pages if a busy day exceeds that cap.
+    day = since
+    while day <= through:
+        next_day = day + timedelta(days=1)
+        params = {'created[gte]': day.isoformat(), 'created[lt]': next_day.isoformat(), 'sort': 'id', 'per_page': 100}
+        count = None
+        seen = set()
+        number = 1
+        while count is None or len(seen) < count:
+            params['page'] = number
+            page = json.loads(get(f'{API}/resources?{urlencode(params)}'))
+            if count is None:
+                count = page['meta']['count']
+            ids = {item['id'] for item in page['data']}
+            if (not ids and len(seen) < count) or seen.intersection(ids):
+                raise RuntimeError(f'Incomplete catalog pagination for {day}: {len(seen)}/{count} resources')
+            seen.update(ids)
+            yield page
+            number += 1
+            time.sleep(0.25)
+        print(f'Catalog date {day}: {len(seen)} resources (initial count {count})', flush=True)
+        day = next_day
+
+
 def resource(item, dataset_id=None):
     a = item['attributes']
     relationship = item.get('relationships', {}).get('dataset', {}).get('data') or {}
@@ -81,9 +108,8 @@ def refresh_catalog(catalog, data):
     if marker.exists():
         last_success = date.fromisoformat(json.loads(marker.read_text(encoding='utf-8'))['date'])
         since_date = min(since_date, last_success - timedelta(days=2))
-    since = since_date.isoformat()
     found = []
-    for page in pages(f'{API}/resources?created[gte]={since}&sort=id&per_page=100'):
+    for page in recent_catalog_pages(since_date, date.today()):
         for item in page['data']:
             r = resource(item)
             regions = item['attributes'].get('regions') or []

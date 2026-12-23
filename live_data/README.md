@@ -17,6 +17,8 @@ Run manually via Actions → Warsaw market data → Run workflow, with `daily` o
 
 The archive discovery accepts both historical year ranges and annual files with a publication-date suffix (for example `2026_20261201`). New revisions replace the canonical annual partition. A listing without recognized links or without the latest known partition fails its health check. When the national WFS fallback reports a watermark older than the stored municipal data, the pipeline retains the checkpoint and reports a source failure. GitHub Actions continues to surface failed source checks and retains its existing notifications.
 
+The provider catalog can omit the next-page link after page 100 while still reporting more matching resources. Recent catalog discovery uses bounded creation-date queries, explicit page numbers and a count/duplicate check. It reports an incomplete scan as a failure instead of advancing the successful checkpoint. Code pushes affecting this workflow force a fresh source check on the first batch.
+
 ## Coverage and quality audit
 
 After the historical queue is empty, the workflow runs `audit_market.py` and saves the measured coverage and quality results to `market-data/audit/`. The report distinguishes source resource completeness, stored document rows, reconstructed date observations, identifiable unit candidates, market comparison counts, and deed records. It records source freshness, invalid dates, quality exclusions, duplicate-content ratios, missing fields, district resolution, price consistency, and external URL mutability risk.

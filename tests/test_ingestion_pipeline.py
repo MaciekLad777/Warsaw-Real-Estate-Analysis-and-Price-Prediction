@@ -1,4 +1,5 @@
 import json
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, mock
@@ -9,6 +10,16 @@ from live_data import update
 import wfs_rcn
 
 class IngestionPipelineTests(TestCase):
+    def test_recent_catalog_continues_after_missing_next_link(self):
+        def response(url):
+            from urllib.parse import urlsplit, parse_qs
+            query = parse_qs(urlsplit(url).query)
+            number = int(query['page'][0])
+            return json.dumps({'meta': {'count': 201}, 'links': {'next': None}, 'data': [{'id': str(i)} for i in range((number-1)*100, min(number*100, 201))]})
+        with mock.patch.object(update, 'get', side_effect=response), mock.patch.object(update.time, 'sleep'):
+            pages = list(update.recent_catalog_pages(date(2026, 12, 21), date(2026, 12, 21)))
+        self.assertEqual(sum(len(page['data']) for page in pages), 201)
+
     def test_archive_links_accept_revised_annual_and_historic_files(self):
         html = '''<a href="/documents/zbior_danych_rciwn_2002_2005_wynik.zip/uuid">old</a>
         <a href="/documents/zbior_danych_rciwn_2026_20261101_wynik.zip">November</a>
