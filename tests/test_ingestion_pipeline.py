@@ -6,8 +6,36 @@ import sys
 import pandas as pd
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'live_data'))
 from live_data import update
+import wfs_rcn
 
 class IngestionPipelineTests(TestCase):
+    def test_archive_links_accept_revised_annual_and_historic_files(self):
+        html = '''<a href="/documents/zbior_danych_rciwn_2002_2005_wynik.zip/uuid">old</a>
+        <a href="/documents/zbior_danych_rciwn_2026_20261101_wynik.zip">November</a>
+        <a href="/documents/zbior_danych_rciwn_2026_20261201_wynik.zip/uuid?t=123&amp;x=2">December</a>'''
+        links = update.archive_links(html)
+        self.assertEqual(set(links), {'2002-2005', '2026'})
+        self.assertIn('20261201', links['2026'])
+        self.assertTrue(links['2026'].endswith('?t=123&x=2'))
+
+    def test_archive_page_without_recognized_links_is_failure(self):
+        with self.assertRaisesRegex(RuntimeError, 'No recognized RCN archive links'):
+            update.archive_links('<title>Temporarily unavailable</title><a href="other.zip">other</a>')
+
+    def test_stale_national_fallback_preserves_checkpoint(self):
+        with TemporaryDirectory() as tmp:
+            data = Path(tmp)
+            root = data/'rcn/wfs'
+            root.mkdir(parents=True)
+            manifest = {'latest_source_version': '2026-12-17T10:02:56+00:00'}
+            (root/'manifest.json').write_text(json.dumps(manifest))
+            (root/'changes.parquet').write_bytes(b'unchanged checkpoint')
+            with mock.patch.object(wfs_rcn, 'city_pages', side_effect=TimeoutError), mock.patch.object(wfs_rcn, 'national_pages', return_value=[]), mock.patch.object(wfs_rcn, 'national_latest', return_value='2026-11-10T09:12:48Z'):
+                with self.assertRaisesRegex(RuntimeError, 'fallback is behind'):
+                    wfs_rcn.update_wfs(data, mock.Mock())
+            self.assertEqual(json.loads((root/'manifest.json').read_text()), manifest)
+            self.assertEqual((root/'changes.parquet').read_bytes(), b'unchanged checkpoint')
+
     def test_partial_failure_then_recovery(self):
         with TemporaryDirectory() as tmp:
             data=Path(tmp); (data/'asking/content').mkdir(parents=True); (data/'asking/resources').mkdir(); (data/'rcn').mkdir()

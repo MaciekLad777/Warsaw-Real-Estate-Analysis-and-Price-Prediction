@@ -119,6 +119,8 @@ def update_wfs(data, get):
         records = national_pages(since,get)
         provider_latest = national_latest(get)
         source,source_url = 'National Geoportal RCN WFS',NATIONAL
+        if latest and (not provider_latest or pd.Timestamp(normalize_version(provider_latest)) < pd.Timestamp(normalize_version(latest))):
+            raise RuntimeError(f'National RCN fallback is behind the stored version: provider={provider_latest}, stored={latest}. Municipal error: {municipal_error}')
     rows = []
     features = json.loads((Path(__file__).parent/'warsaw_districts_prg.geojson').read_text(encoding='utf-8'))['features']
     codes = {f['properties']['kod'][:6]: f['properties']['nazwaJednostki'].removesuffix(' - dzielnica') for f in features}

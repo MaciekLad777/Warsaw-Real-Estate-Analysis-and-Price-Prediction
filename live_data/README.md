@@ -15,6 +15,8 @@ The official sources are [dane.gov.pl](https://dane.gov.pl/) and the [Warsaw RCN
 
 Run manually via Actions → Warsaw market data → Run workflow, with `daily` or `backfill`.
 
+The archive discovery accepts both historical year ranges and annual files with a publication-date suffix (for example `2026_20261201`). New revisions replace the canonical annual partition. A listing without recognized links or without the latest known partition fails its health check. When the national WFS fallback reports a watermark older than the stored municipal data, the pipeline retains the checkpoint and reports a source failure. GitHub Actions continues to surface failed source checks and retains its existing notifications.
+
 ## Coverage and quality audit
 
 After the historical queue is empty, the workflow runs `audit_market.py` and saves the measured coverage and quality results to `market-data/audit/`. The report distinguishes source resource completeness, stored document rows, reconstructed date observations, identifiable unit candidates, market comparison counts, and deed records. It records source freshness, invalid dates, quality exclusions, duplicate-content ratios, missing fields, district resolution, price consistency, and external URL mutability risk.

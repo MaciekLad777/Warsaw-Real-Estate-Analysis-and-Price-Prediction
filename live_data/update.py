@@ -10,8 +10,9 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta, datetime, timezone
+from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit, unquote
 
 import pandas as pd
 import pyarrow as pa
@@ -200,19 +201,49 @@ def enrich_rcn(target, data):
     pq.write_table(pa.Table.from_pandas(frame, schema=schema, preserve_index=False), target)
 
 
+def archive_links(html):
+    class LinkParser(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.links = []
+
+        def handle_starttag(self, tag, attrs):
+            if tag == 'a':
+                href = dict(attrs).get('href')
+                if href:
+                    self.links.append(urljoin(RCN_PAGE, href))
+
+    parser = LinkParser()
+    parser.feed(html)
+    selected = {}
+    for url in parser.links:
+        path = unquote(urlsplit(url).path)
+        match = re.search(r'rciwn_(\d{4})(?:_(\d{8}|\d{4}))?_wynik\.zip(?:/|$)', path, re.I)
+        if not match:
+            continue
+        year, suffix = match.groups()
+        period, revision = year, ''
+        if suffix and len(suffix) == 4:
+            period = f'{year}-{suffix}'
+        elif suffix:
+            revision = date.fromisoformat(f'{suffix[:4]}-{suffix[4:6]}-{suffix[6:]}').isoformat()
+        if period not in selected or revision > selected[period][0]:
+            selected[period] = (revision, url)
+    if not selected:
+        title = re.search(r'<title[^>]*>(.*?)</title>', html, re.I | re.S)
+        raise RuntimeError(f'No recognized RCN archive links found (HTML length={len(html)}, links={len(parser.links)}, title={title.group(1).strip()[:100] if title else "unknown"})')
+    return {period: url for period, (_, url) in selected.items()}
+
+
 def update_rcn(data):
     manifest_path = data/'rcn/manifest.json'
     manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
     html = get(RCN_PAGE).decode('utf-8', errors='replace')
-    import html as html_module
-    links = [urljoin(RCN_PAGE, html_module.unescape(x)) for x in re.findall(r'href=["\']([^"\']+\.zip/[^"\']+)["\']', html, re.I)]
-    if not links:
-        raise RuntimeError('No RCN archive links found')
-    for url in dict.fromkeys(links):
-        match = re.search(r'rciwn_(\d{4}(?:_\d{4})?)_wynik\.zip', url, re.I)
-        if not match:
-            continue
-        name = match.group(1).replace('_','-')
+    links = archive_links(html)
+    if manifest and max(row['name'] for row in manifest) not in links:
+        raise RuntimeError('Latest known RCN archive missing from source page')
+    print(f'RCN archive periods: {sorted(links)}', flush=True)
+    for name, url in links.items():
         prior = next((r for r in manifest if r['name']==name), None)
         with session() as s:
             header = s.head(url, timeout=(15,60), allow_redirects=True)
