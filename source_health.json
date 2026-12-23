@@ -7,20 +7,20 @@
   },
   "offer_batch": {
     "status": "checked",
-    "last_success": "2026-12-23T15:02:06.922681+00:00",
-    "last_attempt": "2026-12-23T15:02:06.922681+00:00",
+    "last_success": "2026-12-23T15:05:54.602298+00:00",
+    "last_attempt": "2026-12-23T15:05:54.602298+00:00",
     "error_type": null
   },
   "rcn_archive": {
     "status": "failed",
     "last_success": null,
-    "last_attempt": "2026-12-23T15:04:06.536870+00:00",
+    "last_attempt": "2026-12-23T15:07:34.095306+00:00",
     "error_type": "RuntimeError"
   },
   "rcn_wfs": {
     "status": "failed",
     "last_success": "2026-12-20",
-    "last_attempt": "2026-12-23T15:04:08.225361+00:00",
+    "last_attempt": "2026-12-23T15:07:34.310532+00:00",
     "error_type": "ConnectTimeout"
   }
 }
