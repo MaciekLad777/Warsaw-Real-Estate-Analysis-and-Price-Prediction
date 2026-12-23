@@ -129,7 +129,7 @@
       "identifiable_rooms_present": 562,
       "identifiable_floor_present": 555,
       "identifiable_coordinate_address_conflict": 0,
-      "median_price_per_m2": 17268.98,
+      "median_price_per_m2": 17253.0,
       "future_effective_dates": 5,
       "units_from_same_day_source": 7545
     },
@@ -213,30 +213,30 @@
     }
   ],
   "rcn_wfs": {
-    "stored_changes": 1769,
-    "identifiable_additions": 1301,
-    "additional_primary": 880,
-    "additional_secondary": 421,
-    "additional_usable_basic": 1298,
+    "stored_changes": 2051,
+    "identifiable_additions": 1583,
+    "additional_primary": 1055,
+    "additional_secondary": 528,
+    "additional_usable_basic": 1580,
     "latest_deed_date": "2026-11-03",
     "incomplete_join_keys": 0
   },
   "rcn_source_freshness": {
-    "source": "National Geoportal RCN WFS",
-    "source_url": "https://mapy.geoportal.gov.pl/wss/service/rcn",
-    "municipal_error": "ConnectTimeout: HTTPSConnectionPool(host='wms2.um.warszawa.pl', port=443): Max retries exceeded with url: /geoserver/rcn/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=rcn%3Alokale&count=500&outputFormat=application%2Fjson&srsName=EPSG%3A4326&CQL_FILTER=LOK_FUNKCJA+%3D+%27mieszkalna%27+AND+TRAN_WERSJA_ID+%3E%3D+%272026-12-10T00%3A00%3A00%27&sortBy=TRAN_WERSJA_ID+A%2CTRAN_LOKALNY_ID_IIP+A%2CLOK_ID_LOKALU+A&propertyName=SHAPE%2CLOK_ID_LOKALU%2CLOK_LICZBA_IZB%2CLOK_NR_KOND%2CLOK_POW_UZYT%2CLOK_CENA_BRUTTO%2CNIER_RODZAJ%2CNIER_PRAWO%2CNIER_UDZIAL%2CNIER_CENA_BRUTTO%2CTRAN_LOKALNY_ID_IIP%2CTRAN_WERSJA_ID%2CTRAN_RODZAJ_TRANS%2CTRAN_RODZAJ_RYNKU%2CTRAN_CENA_BRUTTO%2CDOK_DATA%2CLOK_ADRES%2CTERYT&startIndex=0 (Caused by ConnectTimeoutError(<HTTPSConnection(host='wms2.um.warszawa.pl', port=443) at 0x7f8819bdf090>, 'Connection to wms2.um.warszawa.pl timed out. (connect timeout=15)'))",
-    "provider_latest_version": "2026-11-10T09:12:48Z",
-    "checked_date": "2026-12-20",
+    "source": "Warsaw RCN WFS",
+    "source_url": "https://wms2.um.warszawa.pl/geoserver/rcn/wfs",
+    "municipal_error": null,
+    "provider_latest_version": "2026-12-21T16:44:08",
+    "checked_date": "2026-12-23",
     "requested_from": "2026-12-10",
-    "downloaded_rows": 0,
-    "stored_changes": 1769,
+    "downloaded_rows": 785,
+    "stored_changes": 2051,
     "overlap_with_archive": 468,
-    "additional_identifiable_records": 1301,
+    "additional_identifiable_records": 1583,
     "market_counts": {
-      "primary": 1133,
-      "secondary": 636
+      "primary": 1308,
+      "secondary": 743
     },
-    "latest_source_version": "2026-12-17T10:02:56"
+    "latest_source_version": "2026-12-21T15:44:08+00:00"
   },
   "benchmarks": {
     "cbre_2026_q3": {
