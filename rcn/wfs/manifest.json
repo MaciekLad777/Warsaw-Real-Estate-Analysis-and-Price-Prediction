@@ -2,16 +2,16 @@
   "source": "Warsaw RCN WFS",
   "source_url": "https://wms2.um.warszawa.pl/geoserver/rcn/wfs",
   "municipal_error": null,
-  "provider_latest_version": "2026-12-21T16:44:08",
-  "checked_date": "2026-12-23",
+  "provider_latest_version": "2026-12-22T15:59:38",
+  "checked_date": "2026-12-24",
   "requested_from": "2026-12-14",
-  "downloaded_rows": 573,
-  "stored_changes": 2051,
+  "downloaded_rows": 655,
+  "stored_changes": 2133,
   "overlap_with_archive": 468,
-  "additional_identifiable_records": 1583,
+  "additional_identifiable_records": 1665,
   "market_counts": {
-    "primary": 1308,
-    "secondary": 743
+    "primary": 1364,
+    "secondary": 769
   },
-  "latest_source_version": "2026-12-21T15:44:08+00:00"
+  "latest_source_version": "2026-12-22T14:59:38+00:00"
 }
