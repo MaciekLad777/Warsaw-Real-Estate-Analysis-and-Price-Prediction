@@ -13,6 +13,15 @@ import wfs_rcn
 import ovh_rcn
 
 class IngestionPipelineTests(TestCase):
+    def test_csv_delimiter_ignores_punctuation_in_description(self):
+        body = ('Identyfikator lokalu,Miasto,Cena lokalu,Cena 1 m2,Opis\n'
+                'A1,Warszawa,"3842520,00","41000,00","a;b;c;d;e;f;g;h"\n').encode()
+        frame, = update.read(body)
+        rows, _ = update.normalize(frame, dict(dataset_id='1', resource_id='2', date='2026-12-20', sha256='x'))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['price_pln'], 3842520)
+        self.assertEqual(rows[0]['price_per_m2'], 41000)
+
     def test_catalog_relay_is_only_used_for_the_government_api(self):
         client = mock.Mock()
         client.get.return_value.content = b'data'

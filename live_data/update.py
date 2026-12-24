@@ -164,7 +164,7 @@ def fetch(r):
     return result, None
 
 
-def process_batch(data, catalog, count, run_id):
+def process_batch(data, catalog, count, run_id, retry_parse_ids=()):
     ledgers = sorted((data/'asking/resources').glob('*.parquet'))
     ledger = pd.concat([pd.read_parquet(f) for f in ledgers], ignore_index=True)
     ledger['resource_id'] = ledger.resource_id.astype(str)
@@ -174,7 +174,12 @@ def process_batch(data, catalog, count, run_id):
     parsed = ledger[ledger.status.isin(['parsed', 'unsupported']) & ledger.sha256.notna()]
     seen = {(r.dataset_id, r.sha256): (r.status, r.source_rows, r.warsaw_rows) for r in parsed.itertuples()}
     merged = catalog.merge(ledger[['resource_id','status','attempt']], on='resource_id', how='left')
-    candidates = merged[(merged.status.isna() | ((merged.status.isin(['failed','error'])) & merged.attempt.lt(3))) & merged.url.notna()].copy()
+    retry = merged.status.isin(['failed','error']) & merged.attempt.lt(3)
+    retry |= merged.status.eq('error') & merged.resource_id.isin(retry_parse_ids)
+    candidates = merged[(merged.status.isna() | retry) & merged.url.notna()].copy()
+    if retry_parse_ids:
+        candidates = candidates[candidates.resource_id.isin(retry_parse_ids) & candidates.status.eq('error')]
+        count = len(candidates)
     candidates['attempt'] = candidates.attempt.fillna(0).astype(int) + 1
     candidates = candidates.sort_values(['date','resource_id'], ascending=False)
     batch = candidates.head(count)
@@ -328,6 +333,7 @@ def main():
     parser.add_argument('--batch-size', type=int, default=2500)
     parser.add_argument('--force-check', action='store_true', help='Repeat successful source checks today')
     parser.add_argument('--ovh-export', type=Path, help='Prefer the independent OVH transaction checkpoint')
+    parser.add_argument('--retry-parse', nargs='+', default=[], help='Reprocess selected terminal parse errors after a parser fix')
     args = parser.parse_args()
     data = args.data.resolve()
     catalog_path = data/'asking/catalog.parquet'
@@ -342,7 +348,7 @@ def main():
     daily_marker = data/'last_daily_check.json'
     today = str(datetime.now(timezone.utc).date())
     health = load_health(data)
-    if due(health, 'catalog', today, args.force_check):
+    if not args.retry_parse and due(health, 'catalog', today, args.force_check):
         def refresh_and_save():
             refreshed = refresh_catalog(catalog, data)
             temporary = catalog_path.with_suffix('.tmp')
@@ -354,11 +360,11 @@ def main():
             catalog = refreshed
             atomic_json(daily_marker, {'date': today, 'catalog': 'checked', 'rcn': health['rcn_wfs']['status']})
     run_id = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%f')
-    batch_ok, pending = check(health, 'offer_batch', lambda: process_batch(data, catalog, args.batch_size, run_id))
+    batch_ok, pending = check(health, 'offer_batch', lambda: process_batch(data, catalog, args.batch_size, run_id, args.retry_parse))
     more = bool(pending) if batch_ok else False
-    if due(health, 'rcn_archive', today, args.force_check):
+    if not args.retry_parse and due(health, 'rcn_archive', today, args.force_check):
         check(health, 'rcn_archive', lambda: update_rcn(data))
-    if args.ovh_export is not None or due(health, 'rcn_wfs', today, args.force_check):
+    if not args.retry_parse and (args.ovh_export is not None or due(health, 'rcn_wfs', today, args.force_check)):
         imported = False
         if args.ovh_export is not None:
             from ovh_rcn import import_checkpoint

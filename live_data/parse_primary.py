@@ -113,8 +113,17 @@ def read(data):
     if start.startswith(b'%PDF') or b'\x00' in start:
         return []
     s=decode(data)
-    delimiter=max((';',',','\t'),key=lambda sep:max((len(row) for row in csv.reader(s.splitlines()[:20],delimiter=sep)),default=0))
-    return [table(list(csv.reader(io.StringIO(s),delimiter=delimiter)))]
+    # Free-text fields can contain more punctuation than the header has columns.
+    candidates = []
+    for delimiter in (';', ',', '\t'):
+        reader = csv.reader(io.StringIO(s), delimiter=delimiter)
+        try:
+            candidates.append(table(list(reader)))
+        except ValueError:
+            continue
+    if candidates:
+        return [max(candidates, key=lambda frame: len(frame.columns))]
+    raise ValueError('No apartment-price header identified')
 
 
 def choose(columns, predicate):
