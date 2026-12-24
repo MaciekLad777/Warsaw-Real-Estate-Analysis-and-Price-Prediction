@@ -41,20 +41,25 @@ def session():
 def get(url):
     if not hasattr(LOCAL, 'session'):
         LOCAL.session = session()
+    destination, options = source_target(url)
+    response = LOCAL.session.get(destination, timeout=(15, 60 if options else 45), **options)
+    response.raise_for_status()
+    return response.content
+
+
+def source_target(url):
     relay_url = os.environ.get('DANE_GOV_RELAY_URL')
     relay_token = os.environ.get('DANE_GOV_RELAY_TOKEN')
     original = urlsplit(url)
-    if relay_url and relay_token and original.scheme == 'https' and original.netloc == 'api.dane.gov.pl':
+    if relay_url and relay_token and original.scheme == 'https' and original.netloc in ('api.dane.gov.pl', 'architektura.um.warszawa.pl'):
         relay = urlsplit(relay_url)
         if relay.scheme != 'https' or not relay.netloc or relay.username or relay.password:
             raise RuntimeError('Invalid public catalog relay URL')
         destination = urlunsplit((relay.scheme, relay.netloc, original.path, original.query, ''))
-        response = LOCAL.session.get(destination, headers={'Authorization': f'Bearer {relay_token}'}, timeout=(15, 60))
-        response.raise_for_status()
-        return response.content
-    response = LOCAL.session.get(url, timeout=(15, 45))
-    response.raise_for_status()
-    return response.content
+        return destination, {'headers': {'Authorization': f'Bearer {relay_token}'}}
+    return url, {}
+
+
 
 
 def pages(url):
@@ -297,8 +302,9 @@ def update_rcn(data):
     print(f'RCN archive periods: {sorted(links)}', flush=True)
     for name, url in links.items():
         prior = next((r for r in manifest if r['name']==name), None)
+        destination, options = source_target(url)
         with session() as s:
-            header = s.head(url, timeout=(15,60), allow_redirects=True)
+            header = s.head(destination, **options, timeout=(15,60), allow_redirects=True)
             header.raise_for_status()
         modified = header.headers.get('Last-Modified')
         length = header.headers.get('Content-Length')
@@ -308,7 +314,7 @@ def update_rcn(data):
             continue
         with tempfile.TemporaryDirectory() as temp:
             archive = Path(temp)/f'{name}.zip'
-            with session() as s, s.get(url, stream=True, timeout=(20,180)) as response:
+            with session() as s, s.get(destination, **options, stream=True, timeout=(20,180)) as response:
                 response.raise_for_status()
                 with archive.open('wb') as out:
                     for block in response.iter_content(chunk_size=1024*1024): out.write(block)
@@ -329,13 +335,25 @@ def update_rcn(data):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--data', type=Path, required=True)
-    parser.add_argument('--mode', choices=['daily','backfill'], required=True)
+    parser.add_argument('--mode', choices=['daily','backfill','archive'], required=True)
     parser.add_argument('--batch-size', type=int, default=2500)
     parser.add_argument('--force-check', action='store_true', help='Repeat successful source checks today')
     parser.add_argument('--ovh-export', type=Path, help='Prefer the independent OVH transaction checkpoint')
     parser.add_argument('--retry-parse', nargs='+', default=[], help='Reprocess selected terminal parse errors after a parser fix')
     args = parser.parse_args()
     data = args.data.resolve()
+    if args.mode == 'archive':
+        health = load_health(data)
+        ok, _ = check(health, 'rcn_archive', lambda: update_rcn(data))
+        atomic_json(data/'source_health.json', health)
+        status = json.loads((data/'last_run.json').read_text(encoding='utf-8'))
+        status['archive_status'] = health['rcn_archive']['status']
+        status['rcn_status'] = report_status(health)[1]
+        atomic_json(data/'last_run.json', status)
+        if os.environ.get('GITHUB_OUTPUT'):
+            with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+                print('archive_ok=' + str(ok).lower(), file=out)
+        return
     catalog_path = data/'asking/catalog.parquet'
     catalog = pd.read_parquet(catalog_path)
     # Align previously committed partitions to the seed schema (all-null columns

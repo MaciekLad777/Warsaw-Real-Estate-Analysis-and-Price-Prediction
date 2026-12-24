@@ -22,12 +22,15 @@ class IngestionPipelineTests(TestCase):
         self.assertEqual(rows[0]['price_pln'], 3842520)
         self.assertEqual(rows[0]['price_per_m2'], 41000)
 
-    def test_catalog_relay_is_only_used_for_the_government_api(self):
+    def test_relay_is_limited_to_catalog_and_city_archive(self):
         client = mock.Mock()
         client.get.return_value.content = b'data'
         with mock.patch.dict(os.environ, {'DANE_GOV_RELAY_URL': 'https://catalog.example', 'DANE_GOV_RELAY_TOKEN': 'test-token'}), mock.patch.object(update.LOCAL, 'session', client, create=True):
             self.assertEqual(update.get('https://api.dane.gov.pl/resources?page=2'), b'data')
             client.get.assert_called_once_with('https://catalog.example/resources?page=2', headers={'Authorization': 'Bearer test-token'}, timeout=(15, 60))
+            target, options = update.source_target(update.RCN_PAGE)
+            self.assertEqual(target, 'https://catalog.example/udostepniane-dane-rcn1')
+            self.assertEqual(options['headers']['Authorization'], 'Bearer test-token')
             client.get.reset_mock()
             self.assertEqual(update.get('https://wms2.um.warszawa.pl/geoserver/rcn/wfs'), b'data')
             client.get.assert_called_once_with('https://wms2.um.warszawa.pl/geoserver/rcn/wfs', timeout=(15, 45))

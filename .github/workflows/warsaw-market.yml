@@ -8,7 +8,7 @@ on:
       mode:
         description: Ingestion mode
         type: choice
-        options: [daily, backfill]
+        options: [daily, backfill, archive]
         default: daily
   push:
     branches: [main]
@@ -80,6 +80,7 @@ jobs:
               git -C market-data commit -m "Market data checkpoint $GITHUB_RUN_ID/$chunk"
               git -C market-data push origin HEAD:market-data
             fi
+            if [ "$mode" = archive ]; then break; fi
             if ! python -c "import json,sys; sys.exit(not json.load(open('market-data/last_run.json'))['more'])"; then break; fi
             mode=backfill
           done
@@ -89,7 +90,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run warsaw-market.yml --ref main -f mode=backfill
       - name: Surface upstream source failure
-        if: steps.ingest.outputs.rcn_status != 'checked' || steps.ingest.outputs.offers_status != 'checked'
+        if: inputs.mode == 'archive' && steps.ingest.outputs.archive_ok != 'true' || inputs.mode != 'archive' && (steps.ingest.outputs.rcn_status != 'checked' || steps.ingest.outputs.offers_status != 'checked')
         run: exit 1
       - name: Audit completed historical catalog
         if: always() && steps.ingest.outcome == 'success' && steps.ingest.outputs.more == 'false'
