@@ -18,7 +18,7 @@
   "more": false,
   "offers_status": "checked",
   "rcn_status": "checked",
-  "archive_status": "failed",
+  "archive_status": "checked",
   "wfs_status": "checked",
   "catalog_status": "checked"
 }
