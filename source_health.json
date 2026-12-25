@@ -7,8 +7,8 @@
   },
   "offer_batch": {
     "status": "checked",
-    "last_success": "2026-12-25T14:55:14.333756+00:00",
-    "last_attempt": "2026-12-25T14:55:14.333756+00:00",
+    "last_success": "2026-12-25T21:24:45.921433+00:00",
+    "last_attempt": "2026-12-25T21:24:45.921433+00:00",
     "error_type": null
   },
   "rcn_archive": {
@@ -19,8 +19,8 @@
   },
   "rcn_wfs": {
     "status": "checked",
-    "last_success": "2026-12-25T06:45:07.471404+00:00",
-    "last_attempt": "2026-12-25T06:45:02.461498+00:00",
+    "last_success": "2026-12-25T15:45:13.180617+00:00",
+    "last_attempt": "2026-12-25T15:45:07.685187+00:00",
     "error_type": null
   }
 }
