@@ -1,0 +1,7 @@
+{
+  "model_sha256": "baba6fd4137456c479983724baaf9b0fe34c61b53f5eefaf686eadd38aa2dbbd",
+  "source_revision": "1409338e211d72e02fc436611fb40d11838e9fca",
+  "origin": "2026-12-27",
+  "adaptive_recipe": "rolling-developer-8w",
+  "adaptive_rank_recipe": "rolling-developer-16w"
+}

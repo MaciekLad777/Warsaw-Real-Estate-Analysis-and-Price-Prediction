@@ -1,0 +1,24 @@
+[
+  {
+    "origin": "2026-12-27",
+    "horizon": 4,
+    "target_date": "2027-01-24",
+    "recipe": "mean-drift",
+    "origin_index": 102.26351781559059,
+    "origin_segment": 1,
+    "source_revision": "1409338e211d72e02fc436611fb40d11838e9fca",
+    "research_prediction_pct": 0.13371800213889207,
+    "status": "research_only"
+  },
+  {
+    "origin": "2026-12-27",
+    "horizon": 8,
+    "target_date": "2027-02-21",
+    "recipe": "ar1",
+    "origin_index": 102.26351781559059,
+    "origin_segment": 1,
+    "source_revision": "1409338e211d72e02fc436611fb40d11838e9fca",
+    "research_prediction_pct": 0.2673421264813668,
+    "status": "research_only"
+  }
+]
