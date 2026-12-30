@@ -1,6 +1,6 @@
 {
-  "run_id": "20261230T151945510522",
-  "mode": "daily",
+  "run_id": "20261230T152149288700",
+  "mode": "backfill",
   "catalog_resources": 125981,
   "attempted_resources": 125981,
   "unattempted_resources": 0,
