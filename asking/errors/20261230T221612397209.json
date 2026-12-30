@@ -1,0 +1,142 @@
+[
+  {
+    "resource_id": "1806312",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  },
+  {
+    "resource_id": "1806311",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  },
+  {
+    "resource_id": "1806310",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  },
+  {
+    "resource_id": "1806309",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  },
+  {
+    "resource_id": "1806308",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  },
+  {
+    "resource_id": "1806307",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  },
+  {
+    "resource_id": "1806306",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  },
+  {
+    "resource_id": "1806305",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  },
+  {
+    "resource_id": "1806304",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  },
+  {
+    "resource_id": "1806303",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  },
+  {
+    "resource_id": "1806302",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  },
+  {
+    "resource_id": "1806301",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  },
+  {
+    "resource_id": "1806300",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  },
+  {
+    "resource_id": "1806299",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  },
+  {
+    "resource_id": "1806298",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  },
+  {
+    "resource_id": "1806297",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  },
+  {
+    "resource_id": "1806296",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  },
+  {
+    "resource_id": "1806295",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  },
+  {
+    "resource_id": "1806294",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  },
+  {
+    "resource_id": "1806293",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  }
+]
