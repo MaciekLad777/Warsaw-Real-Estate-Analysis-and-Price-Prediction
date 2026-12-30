@@ -3,25 +3,25 @@
   "ingestion": {
     "catalog_resources": 125981,
     "attempted_resources": 125981,
-    "total_attempts": 127965,
+    "total_attempts": 127985,
     "unattempted": 0,
-    "parsed": 125113,
-    "warsaw_resources": 97398,
+    "parsed": 125128,
+    "warsaw_resources": 97413,
     "warsaw_datasets": 329,
     "parsed_without_warsaw": 27715,
-    "failed": 368,
+    "failed": 353,
     "parse_error": 471,
     "unsupported": 29,
-    "retryable": 0,
+    "retryable": 353,
     "missing_price_content": 0,
     "orphan_price_content": 0
   },
   "confirmed_source_coverage": {
     "indexed_resources": 111399,
     "attempted_resources": 111399,
-    "parsed_resources": 110831,
-    "warsaw_resources": 97398,
-    "terminal_or_failed": 568,
+    "parsed_resources": 110846,
+    "warsaw_resources": 97413,
+    "terminal_or_failed": 553,
     "datasets": 329
   },
   "price_content": {
@@ -55,23 +55,23 @@
     ]
   },
   "snapshot_integrity": {
-    "distinct_dataset_date_content_snapshots": 97065,
+    "distinct_dataset_date_content_snapshots": 97080,
     "observed_days": 521,
     "first_source_date": "2025-07-28",
     "latest_source_date": "2026-12-30",
     "future_dated_snapshots": 1,
-    "reconstructed_observations": 8911166,
-    "reconstructed_plausible_observations": 6254022,
-    "reconstructed_identified_observations": 4119083
+    "reconstructed_observations": 8912563,
+    "reconstructed_plausible_observations": 6255187,
+    "reconstructed_identified_observations": 4120248
   },
   "effective_date_quality": {
-    "plausible_observations": 6254022,
-    "effective_dates_present": 5221078,
+    "plausible_observations": 6255187,
+    "effective_dates_present": 5221466,
     "declared_price_date_after_snapshot": 6511,
     "implausibly_old_price_dates": 0
   },
   "source_url_risk": {
-    "external_warsaw_resources": 11201,
+    "external_warsaw_resources": 11216,
     "repeated_external_url_groups": 0,
     "repeated_external_single_hash_groups": 0,
     "date_url_pairs_at_mutability_risk": 0
@@ -153,7 +153,7 @@
       "identifiable_rooms_present": 0,
       "identifiable_floor_present": 0,
       "identifiable_coordinate_address_conflict": 108,
-      "median_price_per_m2": 17010.995000000003,
+      "median_price_per_m2": 17021.035,
       "future_effective_dates": 0,
       "units_from_same_day_source": 15148
     }
