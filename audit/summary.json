@@ -3,7 +3,7 @@
   "ingestion": {
     "catalog_resources": 126000,
     "attempted_resources": 126000,
-    "total_attempts": 128332,
+    "total_attempts": 128352,
     "unattempted": 0,
     "parsed": 125448,
     "warsaw_resources": 97706,
@@ -129,7 +129,7 @@
       "identifiable_rooms_present": 562,
       "identifiable_floor_present": 555,
       "identifiable_coordinate_address_conflict": 0,
-      "median_price_per_m2": 17274.510000000002,
+      "median_price_per_m2": 17278.89,
       "future_effective_dates": 5,
       "units_from_same_day_source": 7560
     },
