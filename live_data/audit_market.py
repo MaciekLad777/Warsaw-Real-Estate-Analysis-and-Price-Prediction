@@ -113,7 +113,7 @@ def main():
         (SELECT count(*) FROM ledger WHERE status='failed') AS failed,
         (SELECT count(*) FROM ledger WHERE status='error') AS parse_error,
         (SELECT count(*) FROM ledger WHERE status='unsupported') AS unsupported,
-        (SELECT count(*) FROM ledger WHERE status IN ('failed','error') AND attempt<3) AS retryable,
+        (SELECT count(*) FROM ledger WHERE status='failed' OR (status='error' AND attempt<3)) AS retryable,
         (SELECT count(*) FROM ledger l LEFT JOIN content_stats p ON l.dataset_id=p.dataset_id AND l.sha256=p.source_sha256
           WHERE warsaw_rows>0 AND l.status='parsed' AND p.dataset_id IS NULL) AS missing_price_content,
         (SELECT count(*) FROM content_stats p LEFT JOIN ledger l ON l.dataset_id=p.dataset_id AND l.sha256=p.source_sha256

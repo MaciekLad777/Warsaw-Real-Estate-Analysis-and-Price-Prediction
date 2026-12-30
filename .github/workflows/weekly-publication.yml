@@ -63,10 +63,23 @@ jobs:
         if: steps.vintage.outputs.exists != 'true'
         working-directory: project
         run: pip install -r ANALYTICS/requirements.txt -r ANALYTICS/requirements-valuation.txt
+      - uses: actions/checkout@v4
+        if: steps.vintage.outputs.exists != 'true'
+        with:
+          ref: ${{ github.sha }}
+          path: controls
+          sparse-checkout: live_data
+      - name: Verify source completeness before publication
+        id: completeness
+        continue-on-error: true
+        if: steps.vintage.outputs.exists != 'true'
+        env:
+          WEEK: ${{ steps.vintage.outputs.week }}
+        run: python controls/live_data/publication_check.py market-data "$WEEK"
       - name: Rebuild latest as-of data foundation
         id: foundation
         continue-on-error: true
-        if: steps.vintage.outputs.exists != 'true'
+        if: steps.completeness.outcome == 'success'
         working-directory: project
         env:
           WEEK: ${{ steps.vintage.outputs.week }}

@@ -90,6 +90,8 @@ def catalog_day_pages(day):
         result.append(page)
         number += 1
         time.sleep(0.25)
+    if len(seen) != count or any(page['meta']['count'] != count for page in result):
+        raise RuntimeError(f'Catalog changed during pagination for {day}')
     print(f'Catalog date {day}: {len(seen)} resources (initial count {count})', flush=True)
     return result
 
@@ -150,13 +152,29 @@ def refresh_catalog(catalog, data):
     if found:
         catalog = pd.concat([catalog, pd.DataFrame(found)], ignore_index=True).drop_duplicates('resource_id', keep='last')
     print(f'Catalog refresh: {len(found)} candidate resources', flush=True)
-    return catalog
+    return catalog, since_date, today
+
+
+def record_catalog_checks(data, since_date, today):
+    coverage = data/'asking/catalog_checks.json'
+    checks = json.loads(coverage.read_text()) if coverage.exists() else {}
+    for offset in range((today - since_date).days + 1):
+        day = since_date + timedelta(days=offset)
+        if day < today:
+            checks[day.isoformat()] = today.isoformat()
+    atomic_json(coverage, checks)
 
 
 def fetch(r):
     result = {k: r[k] for k in ('dataset_id', 'resource_id', 'date')}
     result.update(sha256=None, status='failed', source_rows=0, warsaw_rows=0, attempt=int(r['attempt']))
-    for url in dict.fromkeys(r.get(k) for k in ('url', 'download_url', 'link')):
+    failures = []
+    visited = set()
+    for field in ('url', 'download_url', 'link'):
+        url = r.get(field)
+        if url in visited:
+            continue
+        visited.add(url)
         if isinstance(url, str) and url.startswith(('https://', 'http://')):
             try:
                 body = get(url)
@@ -164,30 +182,46 @@ def fetch(r):
                     sha = hashlib.sha256(body).hexdigest()
                     result['sha256'] = sha
                     return result, body
-            except (requests.RequestException, ValueError):
-                continue
+                failures.append(f'{field}: empty response')
+            except (requests.RequestException, ValueError) as exc:
+                status = exc.response.status_code if getattr(exc, 'response', None) is not None else None
+                failures.append(f'{field}: HTTP {status}' if status else f'{field}: {type(exc).__name__}')
+    result['reason'] = '; '.join(failures) or 'No usable URL'
     return result, None
 
 
 def process_batch(data, catalog, count, run_id, retry_parse_ids=()):
     ledgers = sorted((data/'asking/resources').glob('*.parquet'))
-    ledger = pd.concat([pd.read_parquet(f) for f in ledgers], ignore_index=True)
+    ledger = pd.concat([pd.read_parquet(f).assign(batch=f.stem) for f in ledgers], ignore_index=True)
     ledger['resource_id'] = ledger.resource_id.astype(str)
     ledger['dataset_id'] = ledger.dataset_id.astype(str)
     ledger = ledger.sort_values('attempt').drop_duplicates('resource_id', keep='last')
     # Content is only stored once per source and SHA; failed files remain retryable.
     parsed = ledger[ledger.status.isin(['parsed', 'unsupported']) & ledger.sha256.notna()]
     seen = {(r.dataset_id, r.sha256): (r.status, r.source_rows, r.warsaw_rows) for r in parsed.itertuples()}
-    merged = catalog.merge(ledger[['resource_id','status','attempt']], on='resource_id', how='left')
+    merged = catalog.merge(ledger[['resource_id','status','attempt','batch']], on='resource_id', how='left')
     retry = merged.status.isin(['failed','error']) & merged.attempt.lt(3)
-    retry |= merged.status.eq('error') & merged.resource_id.isin(retry_parse_ids)
-    candidates = merged[(merged.status.isna() | retry) & merged.url.notna()].copy()
+    today = date.fromisoformat(f'{run_id[:4]}-{run_id[4:6]}-{run_id[6:8]}')
+    last = pd.to_datetime(merged.batch.str[:8], format='%Y%m%d', errors='coerce')
+    age = (pd.Timestamp(today) - last).dt.days
+    recent = merged.date.ge(str(today - timedelta(days=14)))
+    delayed = merged.status.eq('failed') & merged.attempt.ge(3) & (age.ge(7) | (recent & age.ge(1)) | last.isna())
+    retry |= delayed
+    retry |= merged.status.isin(['error','failed']) & merged.resource_id.isin(retry_parse_ids)
+    candidates = merged[merged.status.isna() | retry].copy()
     if retry_parse_ids:
-        candidates = candidates[candidates.resource_id.isin(retry_parse_ids) & candidates.status.eq('error')]
+        candidates = candidates[candidates.resource_id.isin(retry_parse_ids) & candidates.status.isin(['error','failed'])]
         count = len(candidates)
     candidates['attempt'] = candidates.attempt.fillna(0).astype(int) + 1
     candidates = candidates.sort_values(['date','resource_id'], ascending=False)
-    batch = candidates.head(count)
+    # Keep historical retries bounded and give new resources priority.
+    deferred = candidates[delayed.reindex(candidates.index)]
+    deferred = deferred.assign(recent=recent.loc[deferred.index])
+    deferred = deferred.sort_values(['recent', 'batch'], ascending=[False, True])
+    if retry_parse_ids:
+        batch = candidates
+    else:
+        batch = pd.concat([candidates.drop(deferred.index), deferred.head(20)]).head(count)
     print(f'Processing {len(batch)} of {len(candidates)} pending resources', flush=True)
     records, values = [], []
     with ThreadPoolExecutor(max_workers=10) as pool:
@@ -211,10 +245,16 @@ def process_batch(data, catalog, count, run_id, retry_parse_ids=()):
                         seen[key] = (result['status'], result['source_rows'], result['warsaw_rows'])
                     except Exception as exc:
                         result['status'] = 'error'
+                        result['reason'] = type(exc).__name__
                         print(f"Parse failed for {result['resource_id']}: {type(exc).__name__}", flush=True)
             records.append(result)
             if i % 250 == 0:
                 print(f'{i}/{len(batch)} processed', flush=True)
+    errors = [{k: r[k] for k in ('resource_id','dataset_id','attempt','status','reason')} for r in records if 'reason' in r]
+    if errors:
+        folder = data/'asking/errors'
+        folder.mkdir(exist_ok=True)
+        atomic_json(folder/f'{run_id}.json', errors)
     if records:
         schema = pq.read_schema(data/'asking/resources/seed.parquet')
         pq.write_table(pa.Table.from_pandas(pd.DataFrame(records), schema=schema, preserve_index=False), data/f'asking/resources/{run_id}.parquet')
@@ -224,7 +264,9 @@ def process_batch(data, catalog, count, run_id, retry_parse_ids=()):
         result = pd.concat(values, ignore_index=True).reindex(columns=schema.names)
         pq.write_table(pa.Table.from_pandas(result, schema=schema, preserve_index=False), data/f'asking/content/{run_id}.parquet')
     print(pd.Series([r['status'] for r in records]).value_counts().to_dict(), flush=True)
-    return len(candidates) > len(batch) or any(r['status'] in ('failed','error') and r['attempt'] < 3 for r in records)
+    for error in errors:
+        print(f"Resource {error['resource_id']} attempt {error['attempt']}: {error['reason']}", flush=True)
+    return len(candidates) - len(deferred) > len(batch) or any(r['status'] in ('failed','error') and r['attempt'] < 3 for r in records)
 
 
 def enrich_rcn(target, data):
@@ -339,7 +381,7 @@ def main():
     parser.add_argument('--batch-size', type=int, default=2500)
     parser.add_argument('--force-check', action='store_true', help='Repeat successful source checks today')
     parser.add_argument('--ovh-export', type=Path, help='Prefer the independent OVH transaction checkpoint')
-    parser.add_argument('--retry-parse', nargs='+', default=[], help='Reprocess selected terminal parse errors after a parser fix')
+    parser.add_argument('--retry-parse', nargs='+', default=[], help='Reprocess selected failed downloads or parse errors after a parser fix')
     args = parser.parse_args()
     data = args.data.resolve()
     if args.mode == 'archive':
@@ -368,10 +410,11 @@ def main():
     health = load_health(data)
     if not args.retry_parse and due(health, 'catalog', today, args.force_check):
         def refresh_and_save():
-            refreshed = refresh_catalog(catalog, data)
+            refreshed, since_date, through = refresh_catalog(catalog, data)
             temporary = catalog_path.with_suffix('.tmp')
             refreshed.to_parquet(temporary, index=False)
             temporary.replace(catalog_path)
+            record_catalog_checks(data, since_date, through)
             return refreshed
         ok, refreshed = check(health, 'catalog', refresh_and_save)
         if ok:
