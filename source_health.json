@@ -1,26 +1,26 @@
 {
   "catalog": {
-    "status": "failed",
-    "last_success": "2026-12-30T15:18:28.216664+00:00",
-    "last_attempt": "2026-12-30T15:42:49.308623+00:00",
-    "error_type": "RuntimeError"
+    "status": "checked",
+    "last_success": "2026-12-30T15:48:41.634644+00:00",
+    "last_attempt": "2026-12-30T15:48:41.634644+00:00",
+    "error_type": null
   },
   "offer_batch": {
     "status": "checked",
-    "last_success": "2026-12-30T15:44:00.995104+00:00",
-    "last_attempt": "2026-12-30T15:44:00.995104+00:00",
+    "last_success": "2026-12-30T15:49:55.933848+00:00",
+    "last_attempt": "2026-12-30T15:49:55.933848+00:00",
     "error_type": null
   },
   "rcn_archive": {
     "status": "checked",
-    "last_success": "2026-12-30T15:47:19.315363+00:00",
-    "last_attempt": "2026-12-30T15:47:19.315363+00:00",
+    "last_success": "2026-12-30T15:51:37.541330+00:00",
+    "last_attempt": "2026-12-30T15:51:37.541330+00:00",
     "error_type": null
   },
   "rcn_wfs": {
     "status": "checked",
-    "last_success": "2026-12-30T06:45:08.693234+00:00",
-    "last_attempt": "2026-12-30T06:45:03.041243+00:00",
+    "last_success": "2026-12-30T15:45:07.604261+00:00",
+    "last_attempt": "2026-12-30T15:45:02.886159+00:00",
     "error_type": null
   }
 }

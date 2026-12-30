@@ -1,0 +1,51 @@
+[
+  {
+    "resource_id": "2711323",
+    "dataset_id": "37165",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  },
+  {
+    "resource_id": "2704981",
+    "dataset_id": "37165",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: ConnectTimeout; download_url: ConnectTimeout"
+  },
+  {
+    "resource_id": "2716949",
+    "dataset_id": "36062",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response"
+  },
+  {
+    "resource_id": "2716948",
+    "dataset_id": "36062",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response"
+  },
+  {
+    "resource_id": "2716947",
+    "dataset_id": "36062",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response"
+  },
+  {
+    "resource_id": "2716944",
+    "dataset_id": "36062",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response"
+  },
+  {
+    "resource_id": "2716939",
+    "dataset_id": "36062",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response"
+  }
+]
