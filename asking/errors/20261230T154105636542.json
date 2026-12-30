@@ -1,0 +1,37 @@
+[
+  {
+    "resource_id": "3253192",
+    "dataset_id": "34758",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response; link: empty response"
+  },
+  {
+    "resource_id": "3253191",
+    "dataset_id": "34758",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response; link: empty response"
+  },
+  {
+    "resource_id": "3023900",
+    "dataset_id": "11389",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; link: SSLError"
+  },
+  {
+    "resource_id": "2854252",
+    "dataset_id": "16123",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response; link: empty response"
+  },
+  {
+    "resource_id": "2854251",
+    "dataset_id": "16123",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response; link: empty response"
+  }
+]
