@@ -37,9 +37,20 @@ class RecoveryTests(TestCase):
     def test_changed_catalog_restarts_day_without_mixing_pages(self):
         def page(count, key):
             return json.dumps({'meta': {'count': count}, 'data': [{'id': key}]})
-        with mock.patch.object(update, 'get', side_effect=[page(2, 1), page(3, 2), page(1, 4)]), mock.patch.object(update.time, 'sleep'):
+        with mock.patch.object(update, 'get', side_effect=[page(2, 1), page(1, 2), page(1, 4)]), mock.patch.object(update.time, 'sleep'):
             result = update.catalog_day_pages(self.week)
         self.assertEqual(result, [json.loads(page(1, 4))])
+
+    def test_growth_requires_matching_final_count_and_first_page(self):
+        def page(count, key):
+            return json.dumps({'meta': {'count': count}, 'data': [{'id': key}]})
+        responses = [page(2, 1), page(3, 2), page(3, 3), page(3, 1)]
+        with mock.patch.object(update, 'get', side_effect=responses), mock.patch.object(update.time, 'sleep'):
+            self.assertEqual(len(update.scan_catalog_day(self.week)), 3)
+        responses[-1] = page(4, 1)
+        with mock.patch.object(update, 'get', side_effect=responses), mock.patch.object(update.time, 'sleep'):
+            with self.assertRaisesRegex(RuntimeError, 'still changing'):
+                update.scan_catalog_day(self.week)
 
     def test_retry_after_exhaustion_and_sanitized_reason(self):
         response = requests.Response()

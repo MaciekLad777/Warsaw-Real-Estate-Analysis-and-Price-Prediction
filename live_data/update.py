@@ -86,16 +86,19 @@ def scan_catalog_day(day):
     next_day = day + timedelta(days=1)
     params = {'created[gte]': day.isoformat(), 'created[lt]': next_day.isoformat(), 'sort': 'id', 'per_page': 100}
     count = None
+    initial_count = None
     seen = set()
     number = 1
     result = []
     while count is None or len(seen) < count:
         params['page'] = number
         page = json.loads(get(f'{API}/resources?{urlencode(params)}'))
+        reported = page['meta']['count']
         if count is None:
-            count = page['meta']['count']
-        if page['meta']['count'] != count:
-            raise RuntimeError(f"Catalog changed for {day} on page {number}: {count} -> {page['meta']['count']}")
+            initial_count = reported
+        elif reported < count:
+            raise RuntimeError(f'Catalog shrank for {day} on page {number}: {count} -> {reported}')
+        count = reported
         ids = {item['id'] for item in page['data']}
         if (not ids and len(seen) < count) or seen.intersection(ids):
             raise RuntimeError(f'Incomplete catalog pagination for {day}: {len(seen)}/{count} resources')
@@ -105,7 +108,14 @@ def scan_catalog_day(day):
         time.sleep(0.25)
     if len(seen) != count:
         raise RuntimeError(f'Catalog changed during pagination for {day}')
-    print(f'Catalog date {day}: {len(seen)} resources (initial count {count})', flush=True)
+    if count != initial_count:
+        # IDs are sorted ascending. New IDs can extend a day while it is scanned.
+        # Verify the final count and the first page before accepting the extended scan.
+        params['page'] = 1
+        first = json.loads(get(f'{API}/resources?{urlencode(params)}'))
+        if first['meta']['count'] != count or [r['id'] for r in first['data']] != [r['id'] for r in result[0]['data']]:
+            raise RuntimeError(f'Catalog still changing for {day} after {count} records')
+    print(f'Catalog date {day}: {len(seen)} resources (initial count {initial_count})', flush=True)
     return result
 
 
