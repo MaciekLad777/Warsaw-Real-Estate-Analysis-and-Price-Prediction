@@ -71,6 +71,17 @@ def pages(url):
 
 
 def catalog_day_pages(day):
+    for attempt in range(1, 4):
+        try:
+            return scan_catalog_day(day)
+        except RuntimeError as exc:
+            if attempt == 3:
+                raise
+            print(f'Catalog scan {attempt} failed: {exc}; retrying {day}', flush=True)
+            time.sleep(2 * attempt)
+
+
+def scan_catalog_day(day):
     # Explicit pagination remains complete even when the API omits next links.
     next_day = day + timedelta(days=1)
     params = {'created[gte]': day.isoformat(), 'created[lt]': next_day.isoformat(), 'sort': 'id', 'per_page': 100}
@@ -83,6 +94,8 @@ def catalog_day_pages(day):
         page = json.loads(get(f'{API}/resources?{urlencode(params)}'))
         if count is None:
             count = page['meta']['count']
+        if page['meta']['count'] != count:
+            raise RuntimeError(f"Catalog changed for {day} on page {number}: {count} -> {page['meta']['count']}")
         ids = {item['id'] for item in page['data']}
         if (not ids and len(seen) < count) or seen.intersection(ids):
             raise RuntimeError(f'Incomplete catalog pagination for {day}: {len(seen)}/{count} resources')
@@ -90,7 +103,7 @@ def catalog_day_pages(day):
         result.append(page)
         number += 1
         time.sleep(0.25)
-    if len(seen) != count or any(page['meta']['count'] != count for page in result):
+    if len(seen) != count:
         raise RuntimeError(f'Catalog changed during pagination for {day}')
     print(f'Catalog date {day}: {len(seen)} resources (initial count {count})', flush=True)
     return result

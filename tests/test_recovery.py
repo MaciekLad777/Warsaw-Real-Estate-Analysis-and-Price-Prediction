@@ -34,6 +34,13 @@ class RecoveryTests(TestCase):
         (self.root/'source_health.json').write_text(json.dumps(health))
         update.record_catalog_checks(self.root, date(2026, 12, 21), date(2026, 12, 28))
 
+    def test_changed_catalog_restarts_day_without_mixing_pages(self):
+        def page(count, key):
+            return json.dumps({'meta': {'count': count}, 'data': [{'id': key}]})
+        with mock.patch.object(update, 'get', side_effect=[page(2, 1), page(3, 2), page(1, 4)]), mock.patch.object(update.time, 'sleep'):
+            result = update.catalog_day_pages(self.week)
+        self.assertEqual(result, [json.loads(page(1, 4))])
+
     def test_retry_after_exhaustion_and_sanitized_reason(self):
         response = requests.Response()
         response.status_code = 403
