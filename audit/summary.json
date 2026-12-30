@@ -1,15 +1,15 @@
 {
-  "as_of": "2026-12-29",
+  "as_of": "2026-12-30",
   "ingestion": {
-    "catalog_resources": 125561,
-    "attempted_resources": 125561,
-    "total_attempts": 127542,
+    "catalog_resources": 125981,
+    "attempted_resources": 125981,
+    "total_attempts": 127964,
     "unattempted": 0,
-    "parsed": 124693,
-    "warsaw_resources": 97044,
+    "parsed": 125112,
+    "warsaw_resources": 97397,
     "warsaw_datasets": 329,
-    "parsed_without_warsaw": 27649,
-    "failed": 368,
+    "parsed_without_warsaw": 27715,
+    "failed": 369,
     "parse_error": 471,
     "unsupported": 29,
     "retryable": 0,
@@ -17,78 +17,78 @@
     "orphan_price_content": 0
   },
   "confirmed_source_coverage": {
-    "indexed_resources": 111037,
-    "attempted_resources": 111037,
-    "parsed_resources": 110469,
-    "warsaw_resources": 97044,
-    "terminal_or_failed": 568,
+    "indexed_resources": 111399,
+    "attempted_resources": 111399,
+    "parsed_resources": 110830,
+    "warsaw_resources": 97397,
+    "terminal_or_failed": 569,
     "datasets": 329
   },
   "price_content": {
-    "stored_price_rows": 3390599,
-    "unique_source_documents": 23201,
-    "plausible_price_area_rows": 2469448,
-    "plausible_explicit_apartments": 474807,
+    "stored_price_rows": 3395420,
+    "unique_source_documents": 23237,
+    "plausible_price_area_rows": 2474250,
+    "plausible_explicit_apartments": 479609,
     "plausible_unknown_property_type": 1994641,
-    "rejected_by_plausibility": 921151,
+    "rejected_by_plausibility": 921170,
     "missing_price_per_m2": 17331,
     "missing_total_price": 309337,
     "missing_area": 28431,
-    "derived_area": 2171047,
+    "derived_area": 2175848,
     "nonpositive_values": 553828,
-    "cross_price_checks": 344235,
+    "cross_price_checks": 344255,
     "price_disagreement_over_2pct": 86883,
-    "plausible_with_unit_key": 2209517,
+    "plausible_with_unit_key": 2214319,
     "distinct_identifiable_units_all_history": 40669,
     "distinct_developer_keys": 290,
     "plausible_missing_developer_key": 162,
-    "plausible_with_effective_date": 1841435,
+    "plausible_with_effective_date": 1846237,
     "plausible_with_status": 1834,
-    "plausible_with_district": 1379098,
+    "plausible_with_district": 1383342,
     "plausible_with_rooms": 440769,
     "plausible_with_floor": 186849,
-    "coordinate_address_conflicts": 1544,
+    "coordinate_address_conflicts": 1576,
     "plausible_price_m2_quantiles": [
       11400.0,
       16632.0,
-      41624.93
+      41600.0
     ]
   },
   "snapshot_integrity": {
-    "distinct_dataset_date_content_snapshots": 96716,
-    "observed_days": 519,
+    "distinct_dataset_date_content_snapshots": 97064,
+    "observed_days": 521,
     "first_source_date": "2025-07-28",
-    "latest_source_date": "2026-12-28",
+    "latest_source_date": "2026-12-30",
     "future_dated_snapshots": 1,
-    "reconstructed_observations": 8879517,
-    "reconstructed_plausible_observations": 6230056,
-    "reconstructed_identified_observations": 4095117
+    "reconstructed_observations": 8911093,
+    "reconstructed_plausible_observations": 6253949,
+    "reconstructed_identified_observations": 4119010
   },
   "effective_date_quality": {
-    "plausible_observations": 6230056,
-    "effective_dates_present": 5197329,
+    "plausible_observations": 6253949,
+    "effective_dates_present": 5221078,
     "declared_price_date_after_snapshot": 6511,
     "implausibly_old_price_dates": 0
   },
   "source_url_risk": {
-    "external_warsaw_resources": 11154,
+    "external_warsaw_resources": 11200,
     "repeated_external_url_groups": 0,
     "repeated_external_single_hash_groups": 0,
     "date_url_pairs_at_mutability_risk": 0
   },
   "calendar": {
-    "days_with_warsaw_data": 519,
-    "calendar_days": 519,
-    "days_with_at_least_50_sources": 471,
-    "days_with_at_least_100_sources": 471,
+    "days_with_warsaw_data": 521,
+    "calendar_days": 521,
+    "days_with_at_least_50_sources": 473,
+    "days_with_at_least_100_sources": 472,
     "median_sources_per_observed_day": 188.0,
     "maximum_sources_on_one_day": 298
   },
   "current_windows": {
-    "2026-12-29": {
-      "datasets_with_recent_files": 303,
-      "plausible_candidate_rows": 20078,
-      "candidate_rows_with_unit_key": 20078,
+    "2026-12-30": {
+      "datasets_with_recent_files": 302,
+      "plausible_candidate_rows": 20077,
+      "candidate_rows_with_unit_key": 20077,
       "distinct_identifiable_candidate_units": 14725,
       "identifiable_explicit_apartments": 14316,
       "identifiable_unknown_type": 409,
@@ -97,7 +97,7 @@
       "districts_represented": 18,
       "developer_keys": 250,
       "distinct_unidentified_candidate_rows": 0,
-      "unit_keys_with_multiple_reported_prices": 1860,
+      "unit_keys_with_multiple_reported_prices": 1859,
       "latest_effective_price_conflict_over_2pct": 23,
       "identifiable_price_disagreement_over_2pct": 1,
       "identifiable_cross_price_checks": 140,
@@ -107,7 +107,7 @@
       "identifiable_coordinate_address_conflict": 102,
       "median_price_per_m2": 17000.0,
       "future_effective_dates": 0,
-      "units_from_same_day_source": 0
+      "units_from_same_day_source": 25
     },
     "2026-09-30": {
       "datasets_with_recent_files": 244,
@@ -129,7 +129,7 @@
       "identifiable_rooms_present": 562,
       "identifiable_floor_present": 555,
       "identifiable_coordinate_address_conflict": 0,
-      "median_price_per_m2": 17279.535,
+      "median_price_per_m2": 17274.510000000002,
       "future_effective_dates": 5,
       "units_from_same_day_source": 7560
     },
@@ -153,7 +153,7 @@
       "identifiable_rooms_present": 0,
       "identifiable_floor_present": 0,
       "identifiable_coordinate_address_conflict": 108,
-      "median_price_per_m2": 17015.215,
+      "median_price_per_m2": 17021.035,
       "future_effective_dates": 0,
       "units_from_same_day_source": 15148
     }
@@ -213,11 +213,11 @@
     }
   ],
   "rcn_wfs": {
-    "stored_changes": 2133,
-    "identifiable_additions": 1665,
-    "additional_primary": 1111,
-    "additional_secondary": 554,
-    "additional_usable_basic": 1662,
+    "stored_changes": 2228,
+    "identifiable_additions": 1760,
+    "additional_primary": 1176,
+    "additional_secondary": 584,
+    "additional_usable_basic": 1757,
     "latest_deed_date": "2026-11-03",
     "incomplete_join_keys": 0
   },
@@ -225,18 +225,18 @@
     "source": "Warsaw RCN WFS",
     "source_url": "https://wms2.um.warszawa.pl/geoserver/rcn/wfs",
     "municipal_error": null,
-    "provider_latest_version": "2026-12-22T15:59:38",
-    "checked_date": "2026-12-29",
+    "provider_latest_version": "2026-12-29T09:19:31",
+    "checked_date": "2026-12-30",
     "requested_from": "2026-12-15",
-    "downloaded_rows": 563,
-    "stored_changes": 2133,
+    "downloaded_rows": 658,
+    "stored_changes": 2228,
     "overlap_with_archive": 468,
-    "additional_identifiable_records": 1665,
+    "additional_identifiable_records": 1760,
     "market_counts": {
-      "primary": 1364,
-      "secondary": 769
+      "primary": 1429,
+      "secondary": 799
     },
-    "latest_source_version": "2026-12-22T14:59:38+00:00"
+    "latest_source_version": "2026-12-29T08:19:31+00:00"
   },
   "benchmarks": {
     "cbre_2026_q3": {
