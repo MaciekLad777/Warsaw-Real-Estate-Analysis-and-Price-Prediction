@@ -1,0 +1,142 @@
+[
+  {
+    "resource_id": "3253192",
+    "dataset_id": "34758",
+    "attempt": 5,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response; link: empty response"
+  },
+  {
+    "resource_id": "3253191",
+    "dataset_id": "34758",
+    "attempt": 5,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response; link: empty response"
+  },
+  {
+    "resource_id": "1806292",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response"
+  },
+  {
+    "resource_id": "1806291",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response"
+  },
+  {
+    "resource_id": "1806290",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response"
+  },
+  {
+    "resource_id": "1806289",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response"
+  },
+  {
+    "resource_id": "1607172",
+    "dataset_id": "7517",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response"
+  },
+  {
+    "resource_id": "1601703",
+    "dataset_id": "7521",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response"
+  },
+  {
+    "resource_id": "1806288",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response"
+  },
+  {
+    "resource_id": "1607171",
+    "dataset_id": "7517",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response"
+  },
+  {
+    "resource_id": "1601702",
+    "dataset_id": "7521",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response"
+  },
+  {
+    "resource_id": "1806287",
+    "dataset_id": "32504",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response"
+  },
+  {
+    "resource_id": "1607170",
+    "dataset_id": "7517",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response"
+  },
+  {
+    "resource_id": "1601701",
+    "dataset_id": "7521",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response"
+  },
+  {
+    "resource_id": "1551735",
+    "dataset_id": "7521",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response"
+  },
+  {
+    "resource_id": "1546563",
+    "dataset_id": "7517",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response"
+  },
+  {
+    "resource_id": "1434621",
+    "dataset_id": "11389",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; link: SSLError"
+  },
+  {
+    "resource_id": "1428215",
+    "dataset_id": "11389",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; link: SSLError"
+  },
+  {
+    "resource_id": "1353256",
+    "dataset_id": "16123",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response; link: empty response"
+  },
+  {
+    "resource_id": "1218408",
+    "dataset_id": "16123",
+    "attempt": 4,
+    "status": "failed",
+    "reason": "url: empty response; download_url: empty response; link: empty response"
+  }
+]
