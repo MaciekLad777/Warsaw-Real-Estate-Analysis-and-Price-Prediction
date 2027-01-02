@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-31T23:54:49.807020+00:00",
+  "checked_at_utc": "2027-01-02T00:13:22.707197+00:00",
   "requested_week": "2026-12-27",
   "expected_week": "2026-12-27",
   "latest_published_week": "2026-12-27",
@@ -7,28 +7,28 @@
   "sources": {
     "catalog": {
       "status": "checked",
-      "last_success": "2026-12-31T15:27:58.434753+00:00",
-      "last_attempt": "2026-12-31T15:27:58.434753+00:00",
+      "last_success": "2027-01-01T22:22:47.699296+00:00",
+      "last_attempt": "2027-01-01T22:22:47.699296+00:00",
       "error_type": null
     },
     "offer_batch": {
       "status": "checked",
-      "last_success": "2026-12-31T22:00:19.759104+00:00",
-      "last_attempt": "2026-12-31T22:00:19.759104+00:00",
+      "last_success": "2027-01-01T22:25:02.177694+00:00",
+      "last_attempt": "2027-01-01T22:25:02.177694+00:00",
       "error_type": null
     },
     "rcn_archive": {
       "status": "checked",
-      "last_success": "2026-12-31T15:29:29.267170+00:00",
-      "last_attempt": "2026-12-31T15:29:29.267170+00:00",
+      "last_success": "2027-01-01T15:55:36.405188+00:00",
+      "last_attempt": "2027-01-01T15:55:36.405188+00:00",
       "error_type": null
     },
     "rcn_wfs": {
       "status": "checked",
-      "last_success": "2026-12-31T15:45:12.938128+00:00",
-      "last_attempt": "2026-12-31T15:45:07.762717+00:00",
+      "last_success": "2027-01-01T15:45:11.302349+00:00",
+      "last_attempt": "2027-01-01T15:45:05.494105+00:00",
       "error_type": null
     }
   },
-  "latest_source_observation": "2026-12-31"
+  "latest_source_observation": "2027-01-01"
 }
